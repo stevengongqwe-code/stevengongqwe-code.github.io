@@ -1,0 +1,2265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>蛇变 MUTASNAKE</title>
+<style>
+:root {
+  --bg: #eef6e6;
+  --surface: #fffdf7;
+  --surface2: #f4efe3;
+  --ink: #1e1b18;
+  --accent: #3da35d;
+  --accent-dark: #256d3b;
+  --danger: #e04747;
+  --gold: #eab308;
+  --border: 3px solid var(--ink);
+  --shadow: 4px 4px 0 var(--ink);
+  --shadow-sm: 2px 2px 0 var(--ink);
+  --radius: 12px;
+  --font: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+body.zone-1 { --bg: #e7f5dc; --accent: #3ca35a; --accent-dark: #236c38; --surface: #fffdf6; --surface2: #eef2e1; --ink: #1e1b18; }
+body.zone-2 { --bg: #fdefd2; --accent: #e68a1e; --accent-dark: #a65908; --surface: #fffbf0; --surface2: #f7e4c1; --ink: #24190e; }
+body.zone-3 { --bg: #241416; --accent: #e53e3e; --accent-dark: #9b1c1c; --surface: #361e21; --surface2: #47272b; --ink: #f7ece8; }
+body.zone-3 .btn, body.zone-3 .card, body.zone-3 .panel { --shadow: 4px 4px 0 #0a0506; --shadow-sm: 2px 2px 0 #0a0506; border-color: #0e0708; }
+body.zone-3 .btn-primary { color: #fff; }
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--ink); font-family: var(--font);
+  touch-action: none;
+  background-image: radial-gradient(rgba(0,0,0,0.045) 1px, transparent 0);
+  background-size: 14px 14px;
+}
+body.zone-3 { background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 0); }
+
+#app {
+  width: 100%; height: 100%; max-width: 520px; margin: 0 auto;
+  display: flex; flex-direction: column; position: relative; overflow: hidden;
+}
+.screen {
+  position: absolute; inset: 0; display: none; flex-direction: column;
+  padding: 12px; overflow-y: auto; touch-action: pan-y;
+}
+.screen.active { display: flex; }
+#screen-game { overflow: hidden; touch-action: none; padding: 8px 10px 10px; gap: 6px; }
+
+.card, .panel {
+  background: var(--surface); border: var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 12px;
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-family: var(--font); font-weight: 800; font-size: 15px;
+  padding: 10px 16px; border: var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+  cursor: pointer; transition: transform 0.08s, box-shadow 0.08s;
+}
+.btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: var(--shadow-sm); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: #fff; font-size: 18px; padding: 14px 22px; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-gold { background: var(--gold); color: #1e1b18; }
+.btn-sm { font-size: 13px; padding: 6px 10px; box-shadow: var(--shadow-sm); border-width: 2.5px; }
+
+.title-logo {
+  font-size: 40px; font-weight: 900; text-align: center; letter-spacing: 2px;
+  color: var(--accent); margin: 18px 0 4px;
+  -webkit-text-stroke: 2.5px var(--ink);
+  text-shadow: 4px 4px 0 var(--ink);
+}
+.title-sub { text-align: center; font-weight: 800; opacity: 0.8; margin-bottom: 14px; font-size: 14px; }
+
+.menu-stack { display: flex; flex-direction: column; gap: 10px; margin: 10px auto; width: 100%; max-width: 320px; }
+.menu-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.asc-box {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--surface2); border: 2.5px solid var(--ink); border-radius: 10px; padding: 8px 10px;
+}
+.meta-stats { display: flex; justify-content: space-around; font-size: 13px; font-weight: 700; margin-top: auto; padding: 8px 0; opacity: 0.85; }
+
+.hud-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  background: var(--surface); border: 2.5px solid var(--ink); border-radius: 10px;
+  box-shadow: var(--shadow-sm); padding: 6px 8px; font-weight: 800; font-size: 13px; flex-shrink: 0;
+}
+.hud-items { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hud-pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: var(--surface2); border: 2px solid var(--ink); border-radius: 8px; padding: 2px 7px;
+}
+.hud-actions { display: flex; gap: 5px; align-items: center; }
+.seed-tag { font-size: 11px; opacity: 0.65; font-weight: 700; text-align: right; }
+
+.log-bar {
+  background: var(--surface2); border: 2px solid var(--ink); border-radius: 8px;
+  padding: 4px 8px; font-size: 12px; font-weight: 700; min-height: 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-shrink: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.board-wrap {
+  flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+  position: relative; width: 100%;
+}
+#game-canvas {
+  border: 3px solid var(--ink); border-radius: 12px; box-shadow: var(--shadow);
+  background: var(--surface); display: block; touch-action: none;
+}
+.board-wrap.shake { animation: shake 0.22s ease; }
+@keyframes shake {
+  0%,100% { transform: translate(0,0); }
+  25% { transform: translate(-5px, 3px); }
+  50% { transform: translate(5px, -3px); }
+  75% { transform: translate(-3px, -2px); }
+}
+
+.gene-bar-wrap {
+  background: var(--surface); border: 2.5px solid var(--ink); border-radius: 10px;
+  box-shadow: var(--shadow-sm); padding: 6px 8px; flex-shrink: 0;
+  overflow-x: auto; touch-action: pan-x;
+}
+.gene-bar {
+  display: flex; align-items: center; gap: 0; min-height: 46px; position: relative;
+}
+.gene-slot {
+  width: 40px; height: 40px; border-radius: 9px; border: 2.5px solid var(--ink);
+  background: var(--surface2); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: relative; flex-shrink: 0; cursor: pointer; font-size: 17px; transition: transform 0.12s;
+}
+.gene-slot.is-head::after {
+  content: "头"; position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+  font-size: 9px; font-weight: 900; background: var(--ink); color: var(--surface);
+  padding: 0 4px; border-radius: 4px;
+}
+.gene-slot.selected { transform: translateY(-4px) scale(1.06); box-shadow: 0 0 0 3px var(--gold); z-index: 3; }
+.gene-slot.flash { animation: resFlash 0.45s ease; }
+@keyframes resFlash { 0%,100%{filter:brightness(1);} 50%{filter:brightness(1.6) drop-shadow(0 0 6px gold);} }
+.gene-slot .r-badge {
+  position: absolute; bottom: -6px; right: -5px; font-size: 9px; font-weight: 900;
+  background: var(--ink); color: #fff; padding: 0 4px; border-radius: 6px; border: 1.5px solid #fff;
+}
+.gene-slot .c-mark {
+  position: absolute; top: 1px; left: 2px; font-size: 8px; font-weight: 900; line-height: 1; opacity: 0.9;
+}
+.gene-link {
+  width: 8px; height: 6px; background: transparent; flex-shrink: 0;
+}
+.gene-link.active {
+  border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink);
+  box-shadow: 0 0 6px currentColor;
+}
+
+.g-red { background: #ffe4e6; border-color: #dc2626; border-style: solid; color: #991b1b; }
+.g-green { background: #dcfce7; border-color: #16a34a; border-style: double; border-width: 4px; color: #166534; }
+.g-blue { background: #dbeafe; border-color: #2563eb; border-style: dashed; color: #1e40af; }
+.g-yellow { background: #fef9c3; border-color: #ca8a04; border-style: dotted; border-width: 3px; color: #854d0e; }
+.g-purple { background: #f3e8ff; border-color: #9333ea; border-style: solid; box-shadow: inset 0 0 0 2px #c084fc; color: #6b21a8; }
+
+.controls {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 2px 6px; flex-shrink: 0;
+}
+.controls.hidden { display: none; }
+.dpad {
+  display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 42px);
+  gap: 5px; margin: 0 auto;
+}
+.dpad .btn { padding: 0; font-size: 18px; border-radius: 10px; box-shadow: var(--shadow-sm); }
+.dpad-up { grid-column: 2; grid-row: 1; }
+.dpad-left { grid-column: 1; grid-row: 2; }
+.dpad-down { grid-column: 2; grid-row: 2; }
+.dpad-right { grid-column: 3; grid-row: 2; }
+.btn-wait { height: 56px; min-width: 82px; font-size: 14px; flex-direction: column; gap: 2px; }
+
+.choice-list { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
+.gene-card {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border: 3px solid var(--ink); border-radius: 12px; background: var(--surface);
+  box-shadow: var(--shadow); cursor: pointer; text-align: left; color: #1e1b18;
+}
+.gene-card:active { transform: translate(2px, 2px); box-shadow: var(--shadow-sm); }
+.gene-card .icon-box {
+  width: 46px; height: 46px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  font-size: 24px; flex-shrink: 0; border: 2.5px solid var(--ink);
+}
+.gene-card .info { flex: 1; min-width: 0; }
+.gene-card .name-row { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: 15px; }
+.tag {
+  font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 6px;
+  border: 1.5px solid var(--ink); background: var(--surface2); color: var(--ink);
+}
+.tag.rare { background: #fde047; color: #1e1b18; }
+.gene-card .desc { font-size: 12px; margin-top: 3px; line-height: 1.35; opacity: 0.9; }
+
+.shop-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 8px; }
+.shop-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border: 2.5px solid var(--ink); border-radius: 10px; background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.backpack-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+
+.overlay {
+  position: absolute; inset: 0; background: rgba(15,12,10,0.68);
+  display: none; align-items: center; justify-content: center; padding: 16px; z-index: 40;
+}
+.overlay.active { display: flex; }
+.modal {
+  width: 100%; max-width: 380px; max-height: 85vh; overflow-y: auto;
+  background: var(--surface); color: var(--ink); border: 3px solid var(--ink);
+  border-radius: 14px; box-shadow: 6px 6px 0 rgba(0,0,0,0.45); padding: 16px;
+}
+.tooltip {
+  position: absolute; z-index: 35; pointer-events: none; max-width: 240px;
+  background: #1e1b18; color: #fffdf7; border: 2px solid #fffdf7; border-radius: 10px;
+  padding: 8px 10px; font-size: 12px; line-height: 1.4; box-shadow: 3px 3px 0 rgba(0,0,0,0.4);
+  display: none;
+}
+.tutorial-bubble {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 25;
+  width: 92%; max-width: 340px; background: #fffbe6; color: #1e1b18;
+  border: 3px solid #1e1b18; border-radius: 12px; box-shadow: 4px 4px 0 #1e1b18;
+  padding: 10px 12px; font-size: 13px; font-weight: 700; display: none;
+}
+
+.codex-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 2px dashed rgba(128,128,128,0.3); font-weight: 700; }
+.muted { opacity: 0.72; font-size: 12px; }
+h2, h3 { margin: 4px 0 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .board-wrap.shake, .gene-slot.flash { animation: none !important; }
+}
+</style>
+</head>
+<body class="zone-1">
+<div id="app">
+  <section id="screen-title" class="screen active">
+    <div class="title-logo">蛇变</div>
+    <div class="title-sub">MUTASNAKE · 回合制贪吃蛇肉鸽</div>
+    <div class="menu-stack">
+      <button id="btn-start" class="btn btn-primary">🐍 开始新游戏</button>
+      <button id="btn-continue" class="btn btn-gold" style="display:none;">▶ 继续上一局</button>
+      <div class="asc-box">
+        <button id="btn-asc-prev" class="btn btn-sm">◀</button>
+        <div style="text-align:center;flex:1;">
+          <div id="asc-title" style="font-weight:900;font-size:14px;">进阶 0</div>
+          <div id="asc-desc" class="muted" style="font-size:11px;">标准难度</div>
+        </div>
+        <button id="btn-asc-next" class="btn btn-sm">▶</button>
+      </div>
+      <div class="menu-row">
+        <button id="btn-codex" class="btn">📖 基因图鉴</button>
+        <button id="btn-settings-title" class="btn">⚙️ 设置</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px;font-size:12px;line-height:1.5;">
+      <b>玩法速览：</b>回合制移动，<b>长度即生命</b>，受伤永久失去尾部与基因。吃苹果成长并攒金币，相邻同色基因触发<b>共鸣</b>。通过 3 大区域共 9 关击败熔岩核心！
+    </div>
+    <div class="meta-stats" id="meta-stats"></div>
+  </section>
+
+  <section id="screen-starter" class="screen">
+    <h2>🧬 选择起始基因</h2>
+    <div class="muted">起始基因将装备在蛇头槽位（位置 0），陪伴你开启本局冒险。</div>
+    <div id="starter-list" class="choice-list"></div>
+    <button id="btn-starter-back" class="btn btn-sm" style="align-self:flex-start;">← 返回标题</button>
+  </section>
+
+  <section id="screen-game" class="screen">
+    <div class="hud-top">
+      <div class="hud-items">
+        <span class="hud-pill" id="hud-level">1-1</span>
+        <span class="hud-pill" id="hud-apples">🍎 0/4</span>
+        <span class="hud-pill" id="hud-gold">💰 3</span>
+        <span class="hud-pill" id="hud-len">🐍 3</span>
+        <span class="hud-pill" id="hud-shield" style="display:none;">🛡️ 0</span>
+        <span class="hud-pill" id="hud-free" style="display:none;">⚡ 0</span>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-mute" class="btn btn-sm" title="静音">🔊</button>
+        <button id="btn-pause" class="btn btn-sm" title="暂停">⏸</button>
+      </div>
+    </div>
+    <div class="log-bar">
+      <span id="log-text" style="overflow:hidden;text-overflow:ellipsis;">准备出发！</span>
+      <span class="seed-tag" id="hud-seed">种子: 000000</span>
+    </div>
+    <div class="board-wrap" id="board-wrap">
+      <canvas id="game-canvas"></canvas>
+      <div id="tutorial-bubble" class="tutorial-bubble"></div>
+    </div>
+    <div class="gene-bar-wrap">
+      <div class="gene-bar" id="battle-gene-bar"></div>
+    </div>
+    <div class="controls" id="controls-bar">
+      <div class="dpad">
+        <button class="btn dpad-up" data-dir="0,-1">▲</button>
+        <button class="btn dpad-left" data-dir="-1,0">◀</button>
+        <button class="btn dpad-down" data-dir="0,1">▼</button>
+        <button class="btn dpad-right" data-dir="1,0">▶</button>
+      </div>
+      <button class="btn btn-wait" id="btn-wait"><span>⏳</span><span>等待</span></button>
+    </div>
+  </section>
+
+  <section id="screen-victory-stage" class="screen">
+    <div class="card" style="margin:auto 0;">
+      <h2 id="stage-clear-title">🎉 关卡通过！</h2>
+      <div id="stage-clear-body" style="font-size:14px;line-height:1.7;margin:10px 0;"></div>
+      <button id="btn-to-reward" class="btn btn-primary" style="width:100%;">领取基因奖励 →</button>
+    </div>
+  </section>
+
+  <section id="screen-reward" class="screen">
+    <div class="row-between">
+      <h2>🎁 选择一个基因</h2>
+      <span class="hud-pill" id="reward-gold">💰 0</span>
+    </div>
+    <div id="reward-hint" class="muted">将自动放入首个空体节或背包。</div>
+    <div id="reward-list" class="choice-list"></div>
+    <div id="reward-full-panel" class="card" style="display:none;margin-bottom:10px;">
+      <div style="font-weight:800;color:var(--danger);margin-bottom:6px;">槽位与背包已满！点击下方任意基因丢弃（+2💰）以腾出空间：</div>
+      <div id="reward-discard-slots" class="backpack-row"></div>
+      <button id="btn-cancel-full" class="btn btn-sm" style="margin-top:8px;">取消</button>
+    </div>
+    <button id="btn-skip-reward" class="btn btn-gold">跳过奖励（+3 💰）</button>
+  </section>
+
+  <section id="screen-shop" class="screen">
+    <div class="row-between">
+      <h2>🏕️ 整理与商店</h2>
+      <div class="hud-items">
+        <span class="hud-pill" id="shop-gold">💰 0</span>
+        <span class="hud-pill" id="shop-len">🐍 3/14</span>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:8px;">
+      <div class="row-between" style="margin-bottom:6px;">
+        <b style="font-size:13px;">蛇身基因槽（点击两个槽位交换，同色相邻共鸣）</b>
+        <button id="btn-discard-gene" class="btn btn-sm btn-danger" style="display:none;">丢弃 +2💰</button>
+      </div>
+      <div style="overflow-x:auto;padding:8px 0 6px;">
+        <div class="gene-bar" id="shop-gene-bar"></div>
+      </div>
+      <div style="font-size:12px;font-weight:800;margin-top:4px;">🎒 备用背包（不生效）</div>
+      <div class="backpack-row" id="shop-backpack"></div>
+      <div id="shop-gene-detail" class="muted" style="margin-top:8px;min-height:34px;background:var(--surface2);padding:6px 8px;border-radius:8px;border:1.5px solid var(--ink);">点击任意基因查看详细效果与共鸣加成。</div>
+    </div>
+    <div class="card" style="margin-bottom:10px;">
+      <div class="row-between">
+        <b style="font-size:14px;">🛒 突变商店</b>
+        <button id="btn-reroll" class="btn btn-sm btn-gold">🔄 刷新 (2💰)</button>
+      </div>
+      <div id="shop-discount-note" class="muted" style="margin-top:2px;"></div>
+      <div id="shop-items" class="shop-grid"></div>
+    </div>
+    <button id="btn-next-level" class="btn btn-primary" style="width:100%;margin-top:auto;">🚀 出发下一关</button>
+  </section>
+
+  <section id="screen-end" class="screen">
+    <div class="card" style="margin:auto 0;text-align:center;">
+      <div id="end-icon" style="font-size:52px;">💀</div>
+      <h2 id="end-title">探索终止</h2>
+      <div id="end-desc" class="muted" style="margin-bottom:10px;"></div>
+      <div id="end-stats" style="text-align:left;background:var(--surface2);border:2px solid var(--ink);border-radius:10px;padding:10px;font-size:14px;line-height:1.7;margin-bottom:12px;"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="btn-retry" class="btn btn-primary">🔄 再来一局</button>
+        <button id="btn-end-title" class="btn">🏠 返回标题</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-codex" class="screen">
+    <div class="row-between">
+      <h2>📖 基因图鉴</h2>
+      <button id="btn-codex-back" class="btn btn-sm">返回</button>
+    </div>
+    <div id="codex-progress" class="muted"></div>
+    <div id="codex-list" class="codex-grid"></div>
+  </section>
+
+  <section id="screen-settings" class="screen">
+    <div class="row-between">
+      <h2>⚙️ 设置</h2>
+      <button id="btn-settings-back" class="btn btn-sm">返回</button>
+    </div>
+    <div class="card" style="margin-top:10px;">
+      <div class="setting-row">
+        <span>🔊 音效音量</span>
+        <input id="set-volume" type="range" min="0" max="1" step="0.1" value="0.6">
+      </div>
+      <div class="setting-row">
+        <span>✨ 减少动画</span>
+        <input id="set-reduced" type="checkbox">
+      </div>
+      <div class="setting-row">
+        <span>🕹️ 显示屏幕方向键</span>
+        <input id="set-dpad" type="checkbox" checked>
+      </div>
+      <div class="setting-row" style="border-bottom:none;">
+        <span>🗑️ 清除本地存档</span>
+        <button id="btn-reset-save" class="btn btn-sm btn-danger">重置</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="modal-boss" class="overlay">
+    <div class="modal" style="text-align:center;">
+      <div class="tag rare" style="display:inline-block;margin-bottom:6px;">区域领主</div>
+      <div id="boss-icon" style="font-size:56px;">🐀</div>
+      <h2 id="boss-name">鼠王</h2>
+      <div id="boss-hp" style="font-weight:900;color:var(--danger);margin-bottom:8px;">HP 8</div>
+      <p id="boss-desc" style="font-size:14px;line-height:1.5;margin:8px 0 14px;"></p>
+      <button id="btn-boss-fight" class="btn btn-primary" style="width:100%;">⚔️ 迎战！</button>
+    </div>
+  </div>
+
+  <div id="modal-pause" class="overlay">
+    <div class="modal" style="text-align:center;">
+      <h2>⏸ 游戏暂停</h2>
+      <div id="pause-seed" class="muted" style="margin-bottom:12px;"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="btn-resume" class="btn btn-primary">▶ 继续游戏</button>
+        <button id="btn-pause-settings" class="btn">⚙️ 设置</button>
+        <button id="btn-abandon" class="btn btn-danger">🏳️ 放弃本局</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tooltip" class="tooltip"></div>
+</div>
+
+<script>
+const CONFIG = {
+  MAX_LEN: 14,
+  INIT_LEN: 3,
+  INIT_GOLD: 3,
+  BACKPACK_SIZE: 3,
+  BASE_APPLES: 2,
+  MAX_FREE_ACTIONS: 3,
+  MAX_RESONANCE: 3,
+  SHOP_GENE_COUNT: 3,
+  SHOP_PRICE_COMMON: 6,
+  SHOP_PRICE_RARE: 10,
+  SHOP_REGEN_PRICE: 8,
+  SHOP_REGEN_AMOUNT: 2,
+  SHOP_REROLL_BASE: 2,
+  SKIP_REWARD_GOLD: 3,
+  DISCARD_GENE_GOLD: 2,
+  MOVE_ANIM_MS: 120,
+  SWIPE_THRESHOLD: 24,
+  ENEMY_MIN_DIST: 4,
+  CACTUS_MAX_HITS: 2,
+  SANDWORM_MAX_HITS: 2,
+  MAX_DISCOUNT: 0.50,
+  STARTER_GENES: ['fang', 'bounty', 'shell'],
+  SAVE_KEY: 'mutasnake_meta_v1',
+  RUN_KEY: 'mutasnake_run_v1'
+};
+
+const ZONES = {
+  1: { name: '草地', theme: 'zone-1', floorA: '#eef7e6', floorB: '#e3f1d8', rock: '#7c8778', rockHi: '#9ea99a', snakeHead: '#2f9e44', snakeBody: '#51cf66' },
+  2: { name: '沙漠', theme: 'zone-2', floorA: '#fdf3dc', floorB: '#f7e6c4', rock: '#9c7853', rockHi: '#bfa07a', snakeHead: '#d97706', snakeBody: '#f59e0b' },
+  3: { name: '熔岩', theme: 'zone-3', floorA: '#352023', floorB: '#2d1a1d', rock: '#5c4b4e', rockHi: '#786568', snakeHead: '#ef4444', snakeBody: '#f97316' }
+};
+
+const COLORS = {
+  red:    { name: '攻击', css: 'g-red',    hex: '#dc2626', mark: '⚔' },
+  green:  { name: '生长', css: 'g-green',  hex: '#16a34a', mark: '☘' },
+  blue:   { name: '防御', css: 'g-blue',   hex: '#2563eb', mark: '⛨' },
+  yellow: { name: '经济', css: 'g-yellow', hex: '#ca8a04', mark: '◆' },
+  purple: { name: '机动', css: 'g-purple', hex: '#9333ea', mark: '✦' }
+};
+
+const GENES = {
+  fang:    { id:'fang',    name:'利齿', color:'red', rarity:'common', icon:'🦷', timing:'主动攻击敌人时', base:1, bonus:1, desc: r => `主动攻击敌人伤害 +${1 + r}` },
+  venom:   { id:'venom',   name:'毒牙', color:'red', rarity:'rare',   icon:'🧪', timing:'攻击命中敌人时', base:3, bonus:1, desc: r => `使敌人中毒：每回合受 1 伤害，持续 ${3 + r} 回合` },
+  thorns:  { id:'thorns',  name:'荆棘', color:'red', rarity:'common', icon:'🌹', timing:'每个回合末', base:1, bonus:1, desc: r => `与此节上下左右相邻的敌人受 ${1 + r} 伤害` },
+  burst:   { id:'burst',   name:'爆裂', color:'red', rarity:'rare',   icon:'💥', timing:'吃到苹果时', base:1, bonus:1, desc: r => `周围 8 格内的敌人受 ${1 + r} 伤害` },
+  lust:    { id:'lust',    name:'嗜血', color:'red', rarity:'rare',   icon:'🩸', timing:'击杀敌人时', base:1, bonus:1, desc: r => `获得 ${1 + r} 次免费行动（上限 3）` },
+  bounty:  { id:'bounty',  name:'丰饶', color:'green', rarity:'common', icon:'🍏', timing:'吃到苹果时', base:1, bonus:1, desc: r => `额外获得 +${1 + r} 金币` },
+  fertile: { id:'fertile', name:'多产', color:'green', rarity:'common', icon:'🌱', timing:'吃到苹果时', base:20, bonus:10, desc: r => `${20 + 10 * r}% 概率额外长出 1 个空节` },
+  regen:   { id:'regen',   name:'再生', color:'green', rarity:'rare',   icon:'🌿', timing:'关卡结束时', base:50, bonus:25, desc: r => `长回本关失去节数的 ${50 + 25 * r}%（向上取整）` },
+  nectar:  { id:'nectar',  name:'蜜香', color:'green', rarity:'common', icon:'🍯', timing:'关卡开始时', base:1, bonus:1, desc: r => `场上额外多出 ${Math.min(3, 1 + r)} 个苹果（不影响目标）` },
+  shell:   { id:'shell',   name:'硬壳', color:'blue', rarity:'common', icon:'🛡️', timing:'此节被击中时', base:1, bonus:1, desc: r => `抵消 1 次伤害（每关 ${1 + r} 次）` },
+  counter: { id:'counter', name:'反刺', color:'blue', rarity:'rare',   icon:'🦔', timing:'此节被敌人击中时', base:2, bonus:1, desc: r => `对该敌人造成 ${2 + r} 点伤害（无论伤害是否抵消）` },
+  molt:    { id:'molt',    name:'脱皮', color:'blue', rarity:'rare',   icon:'🐍', timing:'此节被击中未抵消时', base:1, bonus:1, desc: r => `不失去尾节，改为失去此节上的这枚基因（每关 ${1 + r} 次）` },
+  ice:     { id:'ice',     name:'冰甲', color:'blue', rarity:'common', icon:'❄️', timing:'每关开始时', base:1, bonus:1, desc: r => `获得 ${1 + r} 层护盾，抵消下一次任意伤害` },
+  greed:   { id:'greed',   name:'贪婪', color:'yellow', rarity:'common', icon:'💰', timing:'每关开始时', base:2, bonus:1, desc: r => `获得 +${2 + r} 金币` },
+  interest:{ id:'interest',name:'利息', color:'yellow', rarity:'rare',   icon:'🏦', timing:'关卡结束时', base:3, bonus:1, desc: r => `每持有 5 金币 +1 金币，最多 +${3 + r}` },
+  panning: { id:'panning', name:'淘金', color:'yellow', rarity:'common', icon:'⛏️', timing:'击杀敌人时', base:1, bonus:1, desc: r => `击杀敌人获得 +${1 + r} 金币` },
+  merchant:{ id:'merchant',name:'商人', color:'yellow', rarity:'rare',   icon:'⚖️', timing:'在商店中', base:15, bonus:10, desc: r => `所有商品价格 -${Math.min(50, 15 + 10 * r)}%（总折扣上限 50%）` },
+  dash:    { id:'dash',    name:'疾行', color:'purple', rarity:'common', icon:'⚡', timing:'每走满若干步', base:5, bonus:-1, desc: r => `每走满 ${Math.max(2, 5 - r)} 步获得 1 次免费行动` },
+  grind:   { id:'grind',   name:'磨牙', color:'purple', rarity:'common', icon:'🪨', timing:'移动撞到岩石时', base:2, bonus:1, desc: r => `碎岩并移入该格不受伤（每关 ${2 + r} 次）` },
+  phoenix: { id:'phoenix', name:'不死鸟', color:'purple', rarity:'rare', icon:'🔥', timing:'受到致命伤害时', base:1, bonus:1, desc: r => `免死：保留头部并获得 1 层护盾（每局 ${1 + r} 次）` }
+};
+const GENE_LIST = Object.values(GENES);
+
+const ENEMIES = {
+  beetle:    { type:'beetle',    name:'甲虫',     icon:'🪲', hp:2, interval:2, desc:'每 2 回合最短路追击蛇头；咬中后自身死亡。' },
+  scorpion:  { type:'scorpion',  name:'蝎子',     icon:'🦂', hp:1, interval:1, stunTurns:3, desc:'每回合直线追击；咬中后不死但 3 回合无法行动。' },
+  cactus:    { type:'cactus',    name:'仙人掌',   icon:'🌵', hp:3, cycle:3, range:3, desc:'不移动，3 回合循环：第 2 回合四向 3 格蓄力，第 3 回合发射尖刺。' },
+  slime:     { type:'slime',     name:'岩浆史莱姆',icon:'🔥', hp:2, interval:2, desc:'每 2 回合追击，咬后后退 1 格；被击杀时分裂为 2 只小史莱姆。' },
+  mini_slime:{ type:'mini_slime',name:'小史莱姆', icon:'🔸', hp:1, interval:1, desc:'由岩浆史莱姆分裂产生，每回合追击。' }
+};
+
+const BOSSES = {
+  rat_king:  { type:'rat_king',  name:'鼠王',     icon:'🐀', hp:8, interval:2, retreatTurns:3, summonInterval:5, enrageHp:4, enrageSummon:3, maxSummons:3,
+    desc:'每 2 回合追击蛇头，咬中后撤退 3 回合；每 5 回合召唤甲虫（半血狂暴改为 3 回合）。' },
+  sandworm:  { type:'sandworm',  name:'沙虫',     icon:'🪱', hp:8, cycle:7,
+    desc:'7 回合循环：1-3 潜行不可攻击，4 预警周围 9 格，5 喷发并现身，6-7 现身可攻击。' },
+  lava_core: { type:'lava_core', name:'熔岩核心', icon:'🌋', hp:10, spreadInterval:3, enrageHp:5, enrageSpread:2, spreadCount:3,
+    desc:'盘踞中心不可移动，每 3 回合预警并随机蔓延 3 格岩浆（半血改为每 2 回合）。' }
+};
+
+const LEVELS = [
+  { id:'1-1', zone:1, stage:1, size:7, apples:4, rocks:3, lava:0, enemies:[], tutorial:true },
+  { id:'1-2', zone:1, stage:2, size:7, apples:5, rocks:5, lava:0, enemies:['beetle'] },
+  { id:'1-3', zone:1, stage:3, size:8, apples:0, rocks:4, lava:0, enemies:[], boss:'rat_king' },
+  { id:'2-1', zone:2, stage:1, size:8, apples:6, rocks:6, lava:0, enemies:['beetle','beetle','cactus'] },
+  { id:'2-2', zone:2, stage:2, size:8, apples:7, rocks:7, lava:0, enemies:['beetle','cactus','cactus','scorpion'] },
+  { id:'2-3', zone:2, stage:3, size:9, apples:0, rocks:5, lava:0, enemies:[], boss:'sandworm' },
+  { id:'3-1', zone:3, stage:1, size:9, apples:7, rocks:6, lava:4, enemies:['beetle','beetle','scorpion','slime'] },
+  { id:'3-2', zone:3, stage:2, size:9, apples:8, rocks:7, lava:6, enemies:['scorpion','scorpion','slime','slime','cactus'] },
+  { id:'3-3', zone:3, stage:3, size:9, apples:0, rocks:4, lava:0, enemies:[], boss:'lava_core' }
+];
+
+const ASCENSIONS = [
+  { level:0, desc:'标准难度' },
+  { level:1, desc:'普通敌人 HP +1' },
+  { level:2, desc:'累加：苹果目标 +1' },
+  { level:3, desc:'累加：商店价格 +25%' },
+  { level:4, desc:'累加：起始仅 2 节；Boss HP +30%' }
+];
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+class SeededRNG {
+  constructor(seed) { this.setSeed(seed); }
+  setSeed(seed) {
+    this.seed = (Number(seed) || 123456) >>> 0;
+    this.calls = 0;
+    this._fn = mulberry32(this.seed);
+  }
+  next() { this.calls++; return this._fn(); }
+  int(min, max) { return Math.floor(this.next() * (max - min + 1)) + min; }
+  pick(arr) { return arr[Math.floor(this.next() * arr.length)]; }
+  shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(this.next() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  snapshot() { return { seed: this.seed, calls: this.calls }; }
+  restore(snap) {
+    this.setSeed(snap.seed);
+    for (let i = 0; i < snap.calls; i++) this.next();
+  }
+}
+
+const AudioFX = {
+  ctx: null, muted: false, volume: 0.6,
+  unlock() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  tone(freq, dur, type='triangle', gain=0.25, slide=null, delay=0) {
+    if (this.muted || this.volume <= 0 || !this.ctx) return;
+    const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, slide), t + dur);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(gain * this.volume, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  },
+  play(name) {
+    this.unlock();
+    switch (name) {
+      case 'move': this.tone(240, 0.055, 'sine', 0.14, 290); break;
+      case 'apple': this.tone(520, 0.09, 'triangle', 0.28, 780); this.tone(780, 0.12, 'sine', 0.22, 1040, 0.06); break;
+      case 'attack': this.tone(180, 0.09, 'sawtooth', 0.25, 90); this.tone(360, 0.06, 'square', 0.15, 140, 0.03); break;
+      case 'hurt': this.tone(150, 0.18, 'sawtooth', 0.35, 55); this.tone(95, 0.22, 'square', 0.25, 45, 0.05); break;
+      case 'shield': this.tone(620, 0.14, 'sine', 0.25, 880); break;
+      case 'resonance': this.tone(440, 0.1, 'triangle', 0.22); this.tone(660, 0.12, 'triangle', 0.22, null, 0.07); this.tone(880, 0.16, 'sine', 0.24, null, 0.14); break;
+      case 'coin': this.tone(920, 0.08, 'sine', 0.2, 1280); break;
+      case 'win': [523,659,784,1046].forEach((f,i)=>this.tone(f, 0.15, 'triangle', 0.25, null, i*0.08)); break;
+      case 'die': [300,240,180,110].forEach((f,i)=>this.tone(f, 0.22, 'sawtooth', 0.25, f*0.7, i*0.11)); break;
+      case 'click': this.tone(420, 0.04, 'triangle', 0.12, 500); break;
+    }
+  }
+};
+
+const Storage = {
+  defaultMeta() {
+    return {
+      highScore: 0, wins: 0, maxAscension: 0,
+      seenGenes: {}, usedGenes: {},
+      settings: { volume: 0.6, reducedMotion: false, showDpad: true }
+    };
+  },
+  loadMeta() {
+    try {
+      const raw = localStorage.getItem(CONFIG.SAVE_KEY);
+      if (!raw) return this.defaultMeta();
+      const d = JSON.parse(raw);
+      return Object.assign(this.defaultMeta(), d, {
+        settings: Object.assign(this.defaultMeta().settings, d.settings || {})
+      });
+    } catch { return this.defaultMeta(); }
+  },
+  saveMeta(meta) { try { localStorage.setItem(CONFIG.SAVE_KEY, JSON.stringify(meta)); } catch {} },
+  loadRun() {
+    try { const r = localStorage.getItem(CONFIG.RUN_KEY); return r ? JSON.parse(r) : null; }
+    catch { return null; }
+  },
+  saveRun(snap) { try { localStorage.setItem(CONFIG.RUN_KEY, JSON.stringify(snap)); } catch {} },
+  clearRun() { try { localStorage.removeItem(CONFIG.RUN_KEY); } catch {} }
+};
+
+const Game = {
+  rng: new SeededRNG(100001),
+  meta: Storage.loadMeta(),
+  state: null,
+  listeners: { onLog: null, onFX: null, onState: null, onEnd: null, onStageClear: null },
+
+  newRun(ascension, starterGeneId, forcedSeed) {
+    const seed = forcedSeed !== undefined ? forcedSeed : Math.floor(100000 + Math.random() * 899999);
+    this.rng.setSeed(seed);
+    const initLen = ascension >= 4 ? 2 : CONFIG.INIT_LEN;
+    const segments = [];
+    for (let i = 0; i < initLen; i++) {
+      segments.push({ x: 0, y: 0, gene: i === 0 ? this.makeGeneInst(starterGeneId) : null });
+    }
+    this.markGene(starterGeneId, true);
+    this.state = {
+      seed, ascension, levelIdx: 0,
+      gold: CONFIG.INIT_GOLD, kills: 0, clearedStages: 0, score: 0,
+      segments, backpack: [null, null, null],
+      shield: 0, freeActions: 0,
+      board: null, enemies: [], apples: [], exit: null, lava: [], lavaWarn: [],
+      applesEaten: 0, appleGoal: 0, lostThisLevel: 0, turn: 0,
+      dir: { x: 1, y: 0 }, dead: false, won: false, paused: false,
+      shop: null, rewardChoices: null, tutorialStep: 0,
+      nextEnemyUid: 1
+    };
+    this.recalcResonance();
+    this.startLevel(0);
+  },
+
+  makeGeneInst(id) { return { id, uses: 0, steps: 0, runUses: 0 }; },
+
+  markGene(id, used=false) {
+    if (!id) return;
+    this.meta.seenGenes[id] = true;
+    if (used) this.meta.usedGenes[id] = true;
+    Storage.saveMeta(this.meta);
+  },
+
+  recalcResonance() {
+    const segs = this.state.segments;
+    const res = new Array(segs.length).fill(0);
+    let i = 0;
+    while (i < segs.length) {
+      if (!segs[i].gene) { i++; continue; }
+      const col = GENES[segs[i].gene.id].color;
+      let j = i + 1;
+      while (j < segs.length && segs[j].gene && GENES[segs[j].gene.id].color === col) j++;
+      const r = Math.min(j - i - 1, CONFIG.MAX_RESONANCE);
+      for (let k = i; k < j; k++) res[k] = r;
+      i = j;
+    }
+    this.state.resonances = res;
+    return res;
+  },
+
+  getRes(idx) { return (this.state.resonances && this.state.resonances[idx]) || 0; },
+
+  getMerchantDiscount() {
+    let disc = 0;
+    this.state.segments.forEach((s, idx) => {
+      if (s.gene && s.gene.id === 'merchant') disc += 0.15 + 0.10 * this.getRes(idx);
+    });
+    return Math.min(CONFIG.MAX_DISCOUNT, disc);
+  },
+
+  getShopPrice(basePrice) {
+    const ascMult = this.state.ascension >= 3 ? 1.25 : 1;
+    const disc = this.getMerchantDiscount();
+    return Math.max(1, Math.round(basePrice * ascMult * (1 - disc)));
+  },
+
+  startLevel(idx) {
+    const st = this.state;
+    st.levelIdx = idx;
+    const lvl = LEVELS[idx];
+    const minStartLen = (idx === 0 && st.ascension >= 4) ? 2 : CONFIG.INIT_LEN;
+    while (st.segments.length < minStartLen) {
+      st.segments.push({ x: 0, y: 0, gene: null });
+    }
+    this.recalcResonance();
+    st.turn = 0;
+    st.applesEaten = 0;
+    st.lostThisLevel = 0;
+    st.freeActions = 0;
+    st.shield = 0;
+    st.exit = null;
+    st.apples = [];
+    st.enemies = [];
+    st.lava = [];
+    st.lavaWarn = [];
+    st.appleGoal = lvl.boss ? 0 : lvl.apples + (st.ascension >= 2 ? 1 : 0);
+
+    let extraApples = 0;
+    st.segments.forEach((s, i) => {
+      if (!s.gene) return;
+      s.gene.uses = 0;
+      s.gene.steps = 0;
+      const r = this.getRes(i);
+      if (s.gene.id === 'ice') st.shield += 1 + r;
+      if (s.gene.id === 'greed') st.gold += 2 + r;
+      if (s.gene.id === 'nectar') extraApples += Math.min(3, 1 + r);
+    });
+    st.extraApples = Math.min(3, extraApples);
+
+    this.generateBoard(lvl);
+    this.updateAllIntents();
+    st.tutorialStep = lvl.tutorial ? 1 : 0;
+    this.saveRunSnapshot();
+    this.log(`进入 ${lvl.id} ${ZONES[lvl.zone].name}${lvl.boss ? ' · BOSS 战' : ''}`);
+    if (this.listeners.onState) this.listeners.onState();
+  },
+
+  generateBoard(lvl) {
+    const st = this.state, N = lvl.size, midY = Math.floor(N / 2);
+    const headX = Math.min(2, N - 2);
+    st.dir = { x: 1, y: 0 };
+    const coords = [];
+    let cx = headX, cy = midY, stepDir = -1;
+    coords.push({ x: cx, y: cy });
+    for (let i = 1; i < st.segments.length; i++) {
+      if (cx + stepDir >= 0 && cx + stepDir < N && !coords.some(p => p.x === cx + stepDir && p.y === cy)) {
+        cx += stepDir;
+      } else {
+        let moved = false;
+        for (const dy of [-1, 1]) {
+          if (cy + dy >= 0 && cy + dy < N && !coords.some(p => p.x === cx && p.y === cy + dy)) {
+            cy += dy; stepDir = -stepDir; moved = true; break;
+          }
+        }
+        if (!moved) { coords.push({ x: cx, y: cy }); continue; }
+      }
+      coords.push({ x: cx, y: cy });
+    }
+    st.segments.forEach((s, i) => { s.x = coords[i].x; s.y = coords[i].y; s.prevX = s.x; s.prevY = s.y; });
+
+    const snakeSet = new Set(st.segments.map(s => `${s.x},${s.y}`));
+    const centerKey = `${Math.floor(N/2)},${Math.floor(N/2)}`;
+    let rockTarget = lvl.rocks, rocks = new Set(), lavaSet = new Set();
+
+    for (let attempt = 0; attempt < 60; attempt++) {
+      if (attempt === 50) rockTarget = Math.max(0, Math.floor(rockTarget / 2));
+      rocks = new Set(); lavaSet = new Set();
+      const candidates = [];
+      for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
+          const k = `${x},${y}`;
+          if (snakeSet.has(k)) continue;
+          if (lvl.boss === 'lava_core' && k === centerKey) continue;
+          candidates.push(k);
+        }
+      }
+      const shuffled = this.rng.shuffle(candidates);
+      for (let i = 0; i < rockTarget && i < shuffled.length; i++) rocks.add(shuffled[i]);
+      let ptr = rockTarget;
+      for (let i = 0; i < (lvl.lava || 0) && ptr < shuffled.length; i++, ptr++) lavaSet.add(shuffled[ptr]);
+
+      const head = st.segments[0];
+      let headExits = 0;
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const nx = head.x + dx, ny = head.y + dy, k = `${nx},${ny}`;
+        if (nx >= 0 && nx < N && ny >= 0 && ny < N && !rocks.has(k) && !snakeSet.has(k)) headExits++;
+      }
+      if (headExits < 2) continue;
+
+      const visited = new Set([`${head.x},${head.y}`]);
+      const q = [[head.x, head.y]];
+      while (q.length) {
+        const [x, y] = q.shift();
+        for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const nx = x + dx, ny = y + dy, k = `${nx},${ny}`;
+          if (nx >= 0 && nx < N && ny >= 0 && ny < N && !rocks.has(k) && !visited.has(k)) {
+            visited.add(k); q.push([nx, ny]);
+          }
+        }
+      }
+      if (visited.size === N * N - rocks.size) break;
+    }
+
+    st.board = { size: N, rocks: Array.from(rocks) };
+    st.lava = Array.from(lavaSet).map(k => { const [x,y] = k.split(',').map(Number); return {x,y}; });
+    if (lvl.boss) this.spawnBoss(lvl.boss);
+    for (const etype of lvl.enemies) this.spawnEnemyFarFromHead(etype);
+    this.refillApples();
+  },
+
+  isRock(x, y) { return this.state.board.rocks.includes(`${x},${y}`); },
+  isLava(x, y) { return this.state.lava.some(l => l.x === x && l.y === y); },
+  isInBounds(x, y) { return x >= 0 && y >= 0 && x < this.state.board.size && y < this.state.board.size; },
+  getEnemyAt(x, y, includeBurrowed=false) {
+    return this.state.enemies.find(e => !e.dead && e.x === x && e.y === y && (includeBurrowed || !e.burrowed));
+  },
+  getSnakeIndexAt(x, y) { return this.state.segments.findIndex(s => s.x === x && s.y === y); },
+
+  getEmptyCells(forWhat='any') {
+    const st = this.state, N = st.board.size, cells = [];
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        if (this.isRock(x, y)) continue;
+        if (this.getSnakeIndexAt(x, y) !== -1) continue;
+        if (st.enemies.some(e => !e.dead && e.x === x && e.y === y)) continue;
+        if (st.apples.some(a => a.x === x && a.y === y)) continue;
+        if (st.exit && st.exit.x === x && st.exit.y === y) continue;
+        if ((forWhat === 'apple' || forWhat === 'enemy') && this.isLava(x, y)) continue;
+        cells.push({ x, y });
+      }
+    }
+    return cells;
+  },
+
+  spawnEnemyFarFromHead(type, forcedPos=null) {
+    const st = this.state, def = ENEMIES[type];
+    let pos = forcedPos;
+    if (!pos) {
+      const head = st.segments[0];
+      let pool = this.getEmptyCells('enemy').filter(c => Math.abs(c.x - head.x) + Math.abs(c.y - head.y) >= CONFIG.ENEMY_MIN_DIST);
+      if (!pool.length) pool = this.getEmptyCells('enemy');
+      if (!pool.length) return null;
+      pos = this.rng.pick(pool);
+    }
+    const bonusHp = (type !== 'mini_slime' && st.ascension >= 1) ? 1 : 0;
+    const e = {
+      uid: st.nextEnemyUid++, type, isBoss: false,
+      x: pos.x, y: pos.y, prevX: pos.x, prevY: pos.y,
+      hp: def.hp + bonusHp, maxHp: def.hp + bonusHp,
+      cd: def.interval ? def.interval : 1,
+      phase: 1, stun: 0, poison: 0, burrowed: false, dead: false,
+      summoned: false, threatCells: [], intentText: ''
+    };
+    st.enemies.push(e);
+    return e;
+  },
+
+  spawnBoss(type) {
+    const st = this.state, N = st.board.size, def = BOSSES[type];
+    const maxHp = Math.ceil(def.hp * (st.ascension >= 4 ? 1.3 : 1));
+    let pos;
+    if (type === 'lava_core') pos = { x: Math.floor(N / 2), y: Math.floor(N / 2) };
+    else {
+      const head = st.segments[0];
+      const pool = this.getEmptyCells('enemy').filter(c => Math.abs(c.x - head.x) + Math.abs(c.y - head.y) >= 4);
+      pos = pool.length ? this.rng.pick(pool) : { x: N - 2, y: Math.floor(N / 2) };
+    }
+    st.enemies.push({
+      uid: st.nextEnemyUid++, type, isBoss: true,
+      x: pos.x, y: pos.y, prevX: pos.x, prevY: pos.y,
+      hp: maxHp, maxHp,
+      cd: def.interval || 1, summonCd: def.summonInterval || 0,
+      retreatCd: 0, spreadCd: def.spreadInterval || 0,
+      phase: 1, stun: 0, poison: 0,
+      burrowed: type === 'sandworm',
+      dead: false, threatCells: [], intentText: ''
+    });
+  },
+
+  refillApples() {
+    const st = this.state, lvl = LEVELS[st.levelIdx];
+    if (!lvl.boss && st.applesEaten >= st.appleGoal) {
+      if (!st.exit) {
+        const pool = this.getEmptyCells('apple');
+        if (pool.length) {
+          st.exit = this.rng.pick(pool);
+          this.log('✨ 苹果集齐！出口已出现，前往逃离！');
+          AudioFX.play('resonance');
+        }
+      }
+      return;
+    }
+    const targetCount = CONFIG.BASE_APPLES + (st.extraApples || 0);
+    while (st.apples.length < targetCount) {
+      let pool = this.getEmptyCells('apple');
+      if (!pool.length) pool = this.getEmptyCells('any');
+      if (!pool.length) break;
+      st.apples.push(this.rng.pick(pool));
+    }
+  },
+
+  playerAct(dx, dy, isWait=false) {
+    const st = this.state;
+    if (!st || st.dead || st.won || st.paused) return false;
+    const head = st.segments[0];
+    if (!isWait && st.segments.length > 1) {
+      const neck = st.segments[1];
+      if (head.x + dx === neck.x && head.y + dy === neck.y) return false;
+    }
+    st.segments.forEach(s => { s.prevX = s.x; s.prevY = s.y; });
+    st.enemies.forEach(e => { e.prevX = e.x; e.prevY = e.y; });
+    st.turn++;
+    let moved = false, ateApple = false, enteredExit = false;
+
+    if (isWait) {
+      this.log('原地等待 1 回合。');
+      AudioFX.play('click');
+    } else {
+      st.dir = { x: dx, y: dy };
+      const tx = head.x + dx, ty = head.y + dy;
+      if (!this.isInBounds(tx, ty)) {
+        this.log('撞到边界墙！');
+        this.applyDamage(0, null, '撞墙');
+      } else if (this.isRock(tx, ty)) {
+        const grindIdx = this.findAvailableGene('grind');
+        if (grindIdx !== -1) {
+          st.segments[grindIdx].gene.uses++;
+          st.board.rocks = st.board.rocks.filter(k => k !== `${tx},${ty}`);
+          this.moveSnakeTo(tx, ty, false);
+          moved = true;
+          this.log('🪨 磨牙碎岩！安全前进。');
+          this.fx('float', tx, ty, '碎岩!', '#9333ea');
+          AudioFX.play('attack');
+        } else {
+          this.log('撞到岩石！');
+          this.applyDamage(0, null, '撞岩');
+        }
+      } else if (this.getEnemyAt(tx, ty, false)) {
+        this.playerAttack(this.getEnemyAt(tx, ty, false));
+      } else if (this.isSelfCollision(tx, ty)) {
+        this.log('咬到了自己的身体！');
+        this.applyDamage(0, null, '撞身');
+      } else if (st.exit && st.exit.x === tx && st.exit.y === ty) {
+        this.moveSnakeTo(tx, ty, false);
+        moved = true; enteredExit = true;
+      } else if (st.apples.some(a => a.x === tx && a.y === ty)) {
+        st.apples = st.apples.filter(a => !(a.x === tx && a.y === ty));
+        const canGrow = st.segments.length < CONFIG.MAX_LEN;
+        this.moveSnakeTo(tx, ty, canGrow);
+        moved = true; ateApple = true;
+        st.gold += 1; st.applesEaten += 1;
+        AudioFX.play('apple');
+        this.fx('apple', tx, ty);
+        if (!canGrow) {
+          this.log('🍎 已达最大长度 14，仅获得 +1 金币！');
+          this.fx('float', tx, ty, '+1💰(满长)', '#eab308');
+        } else {
+          this.log('🍎 吃掉苹果！长度 +1，金币 +1。');
+          this.fx('float', tx, ty, '+1节 +1💰', '#16a34a');
+        }
+        this.recalcResonance();
+      } else {
+        this.moveSnakeTo(tx, ty, false);
+        moved = true;
+        AudioFX.play('move');
+        if (this.isLava(tx, ty)) {
+          this.log('🔥 踏入岩浆！受到灼伤！');
+          this.applyDamage(0, null, '岩浆');
+        }
+      }
+    }
+
+    if (st.dead) return true;
+    if (enteredExit) { this.handleStageClear(); return true; }
+    if (moved) this.triggerOnMove();
+    if (ateApple) this.triggerOnApple();
+    if (st.dead || this.checkBossVictory()) return true;
+
+    if (st.freeActions > 0) {
+      st.freeActions--;
+      this.log('⚡ 消耗 1 次免费行动，跳过敌人回合！');
+      this.fx('float', st.segments[0].x, st.segments[0].y, '免费行动!', '#9333ea');
+    } else {
+      this.runEnemyPhase();
+    }
+    if (st.dead || this.checkBossVictory()) return true;
+
+    this.runEndOfTurn();
+    if (st.dead || this.checkBossVictory()) return true;
+
+    this.refillApples();
+    this.updateAllIntents();
+
+    if (st.tutorialStep > 0) {
+      if (st.tutorialStep === 1 && moved) st.tutorialStep = 2;
+      if (st.tutorialStep === 2 && st.applesEaten >= 1) st.tutorialStep = 3;
+      if (st.tutorialStep === 3 && st.exit) st.tutorialStep = 4;
+    }
+
+    if (this.listeners.onState) this.listeners.onState();
+    return true;
+  },
+
+  isSelfCollision(tx, ty) {
+    const segs = this.state.segments;
+    for (let i = 0; i < segs.length - 1; i++) {
+      if (segs[i].x === tx && segs[i].y === ty) return true;
+    }
+    return false;
+  },
+
+  moveSnakeTo(tx, ty, grow) {
+    const segs = this.state.segments;
+    const tail = segs[segs.length - 1];
+    const oldTailX = tail.x, oldTailY = tail.y;
+    for (let i = segs.length - 1; i > 0; i--) {
+      segs[i].x = segs[i - 1].x; segs[i].y = segs[i - 1].y;
+    }
+    segs[0].x = tx; segs[0].y = ty;
+    if (grow && segs.length < CONFIG.MAX_LEN) {
+      segs.push({ x: oldTailX, y: oldTailY, prevX: oldTailX, prevY: oldTailY, gene: null });
+    }
+  },
+
+  findAvailableGene(id) {
+    const segs = this.state.segments;
+    for (let i = 0; i < segs.length; i++) {
+      const g = segs[i].gene;
+      if (!g || g.id !== id) continue;
+      if (g.uses < GENES[id].base + GENES[id].bonus * this.getRes(i)) return i;
+    }
+    return -1;
+  },
+
+  playerAttack(enemy) {
+    const st = this.state;
+    let dmg = 1, poisonAdd = 0;
+    st.segments.forEach((s, i) => {
+      if (!s.gene) return;
+      const r = this.getRes(i);
+      if (s.gene.id === 'fang') dmg += 1 + r;
+      if (s.gene.id === 'venom') poisonAdd += 3 + r;
+    });
+    AudioFX.play('attack');
+    this.log(`⚔️ 攻击 ${this.enemyName(enemy)}，造成 ${dmg} 点伤害！`);
+    if (poisonAdd > 0) {
+      enemy.poison += poisonAdd;
+      this.fx('float', enemy.x, enemy.y, `-${dmg} 🧪毒`, '#16a34a');
+    } else {
+      this.fx('float', enemy.x, enemy.y, `-${dmg}`, '#ef4444');
+    }
+    this.damageEnemy(enemy, dmg, true);
+  },
+
+  damageEnemy(enemy, dmg, isPlayerKillCredit=true) {
+    if (enemy.dead || enemy.burrowed) return;
+    enemy.hp -= dmg;
+    this.fx('hit', enemy.x, enemy.y);
+    if (enemy.hp <= 0) {
+      enemy.hp = 0; enemy.dead = true;
+      this.handleEnemyDeath(enemy, isPlayerKillCredit);
+    }
+  },
+
+  handleEnemyDeath(enemy, credit) {
+    const st = this.state;
+    this.log(`💥 击败了 ${this.enemyName(enemy)}！`);
+    if (enemy.type === 'slime') {
+      let spawned = 0;
+      for (const [dx, dy] of this.rng.shuffle([[1,0],[-1,0],[0,1],[0,-1]])) {
+        if (spawned >= 2) break;
+        const nx = enemy.x + dx, ny = enemy.y + dy;
+        if (this.isInBounds(nx, ny) && !this.isRock(nx, ny) && this.getSnakeIndexAt(nx, ny) === -1 &&
+            !this.getEnemyAt(nx, ny, true) && !st.apples.some(a => a.x === nx && a.y === ny) &&
+            !(st.exit && st.exit.x === nx && st.exit.y === ny)) {
+          this.spawnEnemyFarFromHead('mini_slime', { x: nx, y: ny });
+          spawned++;
+        }
+      }
+      if (spawned > 0) this.log(`🔥 岩浆史莱姆分裂为 ${spawned} 只小史莱姆！`);
+    }
+    if (enemy.type === 'lava_core') { st.lava = []; st.lavaWarn = []; }
+    if (credit) {
+      st.kills++;
+      let goldGain = 0, freeGain = 0;
+      st.segments.forEach((s, i) => {
+        if (!s.gene) return;
+        const r = this.getRes(i);
+        if (s.gene.id === 'panning') goldGain += 1 + r;
+        if (s.gene.id === 'lust') freeGain += 1 + r;
+      });
+      if (goldGain > 0) {
+        st.gold += goldGain;
+        this.fx('float', enemy.x, enemy.y, `+${goldGain}💰`, '#eab308');
+        AudioFX.play('coin');
+      }
+      if (freeGain > 0) {
+        st.freeActions = Math.min(CONFIG.MAX_FREE_ACTIONS, st.freeActions + freeGain);
+        this.log(`🩸 嗜血触发！获得免费行动！`);
+      }
+    }
+  },
+
+  triggerOnMove() {
+    const st = this.state;
+    st.segments.forEach((s, i) => {
+      if (!s.gene || s.gene.id !== 'dash') return;
+      const need = Math.max(2, 5 - this.getRes(i));
+      s.gene.steps = (s.gene.steps || 0) + 1;
+      if (s.gene.steps >= need) {
+        s.gene.steps = 0;
+        st.freeActions = Math.min(CONFIG.MAX_FREE_ACTIONS, st.freeActions + 1);
+        this.log('⚡ 疾行触发！获得 1 次免费行动！');
+        this.fx('resonance');
+      }
+    });
+  },
+
+  triggerOnApple() {
+    const st = this.state, head = st.segments[0], len = st.segments.length;
+    for (let i = 0; i < len; i++) {
+      const s = st.segments[i];
+      if (!s || !s.gene) continue;
+      const r = this.getRes(i);
+      if (s.gene.id === 'bounty') {
+        const g = 1 + r; st.gold += g;
+        this.fx('float', head.x, head.y, `+${g}💰`, '#eab308');
+      } else if (s.gene.id === 'fertile') {
+        if (this.rng.next() < (20 + 10 * r) / 100 && st.segments.length < CONFIG.MAX_LEN) {
+          const tail = st.segments[st.segments.length - 1];
+          st.segments.push({ x: tail.x, y: tail.y, prevX: tail.x, prevY: tail.y, gene: null });
+          this.log('🌱 多产触发！额外长出 1 个空节！');
+          this.recalcResonance();
+        }
+      } else if (s.gene.id === 'burst') {
+        const dmg = 1 + r; let hitAny = false;
+        st.enemies.slice().forEach(e => {
+          if (!e.dead && !e.burrowed && Math.abs(e.x - head.x) <= 1 && Math.abs(e.y - head.y) <= 1) {
+            this.damageEnemy(e, dmg, true); hitAny = true;
+          }
+        });
+        if (hitAny) { this.log(`💥 爆裂对周围敌人造成 ${dmg} 伤害！`); AudioFX.play('attack'); }
+      }
+    }
+  },
+
+  applyDamage(segIdx, sourceEnemy, reason) {
+    const st = this.state;
+    if (st.dead) return;
+    if (segIdx < 0 || segIdx >= st.segments.length) segIdx = 0;
+    const hitSeg = st.segments[segIdx];
+    const hitGene = hitSeg.gene;
+    const hitRes = this.getRes(segIdx);
+    const hasCounter = hitGene && hitGene.id === 'counter';
+    const counterDmg = hasCounter ? (2 + hitRes) : 0;
+
+    let negated = false;
+    if (st.shield > 0) {
+      st.shield--; negated = true;
+      this.log(`❄️ 护盾抵消了来自 ${reason} 的伤害！`);
+      this.fx('float', hitSeg.x, hitSeg.y, '护盾抵消', '#3b82f6');
+      AudioFX.play('shield');
+    } else if (hitGene && hitGene.id === 'shell' && hitGene.uses < (1 + hitRes)) {
+      hitGene.uses++; negated = true;
+      this.log(`🛡️ 硬壳抵消了来自 ${reason} 的伤害！`);
+      this.fx('float', hitSeg.x, hitSeg.y, '硬壳抵消', '#2563eb');
+      AudioFX.play('shield');
+    }
+    if (!negated && hitGene && hitGene.id === 'molt' && hitGene.uses < (1 + hitRes)) {
+      hitGene.uses++; hitSeg.gene = null; negated = true;
+      this.recalcResonance();
+      this.log(`🐍 脱皮发动！失去脱皮基因，保住了尾巴！`);
+      this.fx('float', hitSeg.x, hitSeg.y, '脱皮免伤', '#2563eb');
+      AudioFX.play('shield');
+    }
+    if (!negated) {
+      if (st.segments.length <= 1) {
+        const hg = st.segments[0].gene;
+        if (hg && hg.id === 'phoenix' && hg.runUses < (1 + this.getRes(0))) {
+          hg.runUses++; st.shield += 1;
+          this.log('🔥 不死鸟发动！免于死亡并获得 1 层护盾！');
+          this.fx('float', st.segments[0].x, st.segments[0].y, '不死鸟复活!', '#f97316');
+          AudioFX.play('resonance');
+        } else {
+          st.dead = true;
+          this.fx('hurt', st.segments[0].x, st.segments[0].y);
+          AudioFX.play('die');
+          Storage.clearRun();
+          if (this.listeners.onEnd) this.listeners.onEnd(false, reason);
+          return;
+        }
+      } else {
+        const lost = st.segments.pop();
+        st.lostThisLevel++;
+        this.recalcResonance();
+        const lostName = lost.gene ? `（失去 ${GENES[lost.gene.id].name}）` : '';
+        this.log(`💔 受到 ${reason} 伤害！失去尾节${lostName}`);
+        this.fx('hurt', lost.x, lost.y);
+        this.fx('float', lost.x, lost.y, '-1节', '#ef4444');
+        AudioFX.play('hurt');
+      }
+    }
+    if (sourceEnemy && !sourceEnemy.dead && hasCounter) {
+      this.log(`🦔 反刺对 ${this.enemyName(sourceEnemy)} 造成 ${counterDmg} 伤害！`);
+      this.fx('float', sourceEnemy.x, sourceEnemy.y, `反刺-${counterDmg}`, '#2563eb');
+      this.damageEnemy(sourceEnemy, counterDmg, true);
+    }
+  },
+
+  runEnemyPhase() {
+    const st = this.state;
+    for (const e of st.enemies.slice()) {
+      if (e.dead || st.dead) continue;
+      if (e.isBoss) this.actBoss(e); else this.actEnemy(e);
+    }
+  },
+
+  canEnemyStep(x, y, self) {
+    const st = this.state;
+    if (!this.isInBounds(x, y) || this.isRock(x, y)) return false;
+    if (st.apples.some(a => a.x === x && a.y === y)) return false;
+    if (st.exit && st.exit.x === x && st.exit.y === y) return false;
+    if (st.enemies.some(o => !o.dead && o !== self && o.x === x && o.y === y)) return false;
+    return true;
+  },
+
+  bfsNextStep(e, targetX, targetY) {
+    const visited = new Set([`${e.x},${e.y}`]), q = [];
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const nx = e.x + dx, ny = e.y + dy;
+      if (!this.canEnemyStep(nx, ny, e)) continue;
+      if (nx === targetX && ny === targetY) return { x: nx, y: ny };
+      visited.add(`${nx},${ny}`); q.push({ x: nx, y: ny, first: { x: nx, y: ny } });
+    }
+    while (q.length) {
+      const cur = q.shift();
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const nx = cur.x + dx, ny = cur.y + dy, k = `${nx},${ny}`;
+        if (visited.has(k) || !this.canEnemyStep(nx, ny, e)) continue;
+        if (nx === targetX && ny === targetY) return cur.first;
+        visited.add(k); q.push({ x: nx, y: ny, first: cur.first });
+      }
+    }
+    return null;
+  },
+
+  actEnemy(e) {
+    const st = this.state, head = st.segments[0];
+    if (e.type === 'beetle') {
+      e.cd--; if (e.cd > 0) return;
+      e.cd = ENEMIES.beetle.interval;
+      const step = this.bfsNextStep(e, head.x, head.y);
+      if (!step) return;
+      const hitIdx = this.getSnakeIndexAt(step.x, step.y);
+      if (hitIdx !== -1) { this.applyDamage(hitIdx, e, '甲虫啃咬'); e.dead = true; }
+      else { e.x = step.x; e.y = step.y; }
+    } else if (e.type === 'scorpion') {
+      if (e.stun > 0) { e.stun--; return; }
+      const step = this.scorpionNextStep(e);
+      if (!step) return;
+      const hitIdx = this.getSnakeIndexAt(step.x, step.y);
+      if (hitIdx !== -1) { this.applyDamage(hitIdx, e, '蝎子蜇咬'); e.stun = ENEMIES.scorpion.stunTurns; }
+      else { e.x = step.x; e.y = step.y; }
+    } else if (e.type === 'cactus') {
+      e.phase = (e.phase % 3) + 1;
+      if (e.phase === 3) {
+        const cells = this.getCactusLines(e); let hits = 0;
+        for (const c of cells) {
+          if (st.dead || hits >= CONFIG.CACTUS_MAX_HITS) break;
+          const idx = this.getSnakeIndexAt(c.x, c.y);
+          if (idx !== -1) { this.applyDamage(idx, e, '仙人掌尖刺'); hits++; }
+        }
+        this.fx('cactus', e.x, e.y, cells);
+      }
+    } else if (e.type === 'slime' || e.type === 'mini_slime') {
+      e.cd--; if (e.cd > 0) return;
+      e.cd = ENEMIES[e.type].interval;
+      const step = this.bfsNextStep(e, head.x, head.y);
+      if (!step) return;
+      const hitIdx = this.getSnakeIndexAt(step.x, step.y);
+      if (hitIdx !== -1) {
+        const dx = step.x - e.x, dy = step.y - e.y;
+        this.applyDamage(hitIdx, e, this.enemyName(e));
+        const bx = e.x - dx, by = e.y - dy;
+        if (!e.dead && this.canEnemyStep(bx, by, e) && this.getSnakeIndexAt(bx, by) === -1) { e.x = bx; e.y = by; }
+      } else { e.x = step.x; e.y = step.y; }
+    }
+  },
+
+  scorpionNextStep(e) {
+    const head = this.state.segments[0];
+    const dx = head.x - e.x, dy = head.y - e.y, dirs = [];
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      if (dx !== 0) dirs.push([Math.sign(dx), 0]);
+      if (dy !== 0) dirs.push([0, Math.sign(dy)]);
+    } else {
+      if (dy !== 0) dirs.push([0, Math.sign(dy)]);
+      if (dx !== 0) dirs.push([Math.sign(dx), 0]);
+    }
+    for (const [mx, my] of dirs) {
+      const nx = e.x + mx, ny = e.y + my;
+      if (this.canEnemyStep(nx, ny, e)) return { x: nx, y: ny };
+    }
+    return null;
+  },
+
+  getCactusLines(e) {
+    const cells = [];
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      for (let d = 1; d <= ENEMIES.cactus.range; d++) {
+        const nx = e.x + dx * d, ny = e.y + dy * d;
+        if (!this.isInBounds(nx, ny) || this.isRock(nx, ny)) break;
+        cells.push({ x: nx, y: ny });
+      }
+    }
+    return cells;
+  },
+
+  actBoss(b) {
+    const st = this.state, head = st.segments[0];
+    if (b.type === 'rat_king') {
+      const def = BOSSES.rat_king;
+      b.summonCd--;
+      if (b.summonCd <= 0) {
+        const summonCount = st.enemies.filter(e => !e.dead && e.summoned).length;
+        if (summonCount < def.maxSummons) {
+          const adj = this.rng.shuffle([[1,0],[-1,0],[0,1],[0,-1]]).map(([dx,dy]) => ({ x: b.x + dx, y: b.y + dy }))
+            .filter(p => this.canEnemyStep(p.x, p.y, b) && this.getSnakeIndexAt(p.x, p.y) === -1);
+          if (adj.length) {
+            const m = this.spawnEnemyFarFromHead('beetle', adj[0]);
+            if (m) { m.summoned = true; this.log('🐀 鼠王召唤了 1 只甲虫！'); }
+          }
+        }
+        b.summonCd = b.hp <= def.enrageHp ? def.enrageSummon : def.summonInterval;
+      }
+      if (b.retreatCd > 0) {
+        b.retreatCd--;
+        let best = null, bestD = -1;
+        for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const nx = b.x + dx, ny = b.y + dy;
+          if (this.canEnemyStep(nx, ny, b) && this.getSnakeIndexAt(nx, ny) === -1) {
+            const d = Math.abs(nx - head.x) + Math.abs(ny - head.y);
+            if (d > bestD) { bestD = d; best = { x: nx, y: ny }; }
+          }
+        }
+        if (best) { b.x = best.x; b.y = best.y; }
+        return;
+      }
+      b.cd--;
+      if (b.cd <= 0) {
+        b.cd = def.interval;
+        const step = this.bfsNextStep(b, head.x, head.y);
+        if (step) {
+          const hitIdx = this.getSnakeIndexAt(step.x, step.y);
+          if (hitIdx !== -1) { this.applyDamage(hitIdx, b, '鼠王撕咬'); b.retreatCd = def.retreatTurns; }
+          else { b.x = step.x; b.y = step.y; }
+        }
+      }
+    } else if (b.type === 'sandworm') {
+      b.phase = (b.phase % 7) + 1;
+      if (b.phase <= 3) {
+        b.burrowed = true;
+        const dx = head.x - b.x, dy = head.y - b.y;
+        const dirs = Math.abs(dx) >= Math.abs(dy) ? [[Math.sign(dx),0],[0,Math.sign(dy)]] : [[0,Math.sign(dy)],[Math.sign(dx),0]];
+        for (const [mx, my] of dirs) {
+          if (mx === 0 && my === 0) continue;
+          const nx = b.x + mx, ny = b.y + my;
+          if (this.isInBounds(nx, ny) && !this.isRock(nx, ny)) { b.x = nx; b.y = ny; break; }
+        }
+      } else if (b.phase === 4) {
+        b.burrowed = true;
+        this.log('🪱 沙虫即将破土喷发！远离红色预警区！');
+      } else if (b.phase === 5) {
+        b.burrowed = false;
+        let hits = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (st.dead || hits >= CONFIG.SANDWORM_MAX_HITS) break;
+          const idx = this.getSnakeIndexAt(b.x + dx, b.y + dy);
+          if (idx !== -1) { this.applyDamage(idx, b, '沙虫喷发'); hits++; }
+        }
+        this.log('🪱 沙虫破土现身！趁现在攻击它！');
+        AudioFX.play('attack');
+      } else { b.burrowed = false; }
+    }
+  },
+
+  runEndOfTurn() {
+    const st = this.state;
+    st.segments.forEach((s, i) => {
+      if (!s.gene || s.gene.id !== 'thorns') return;
+      const dmg = 1 + this.getRes(i);
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const e = this.getEnemyAt(s.x + dx, s.y + dy, false);
+        if (e) { this.fx('float', e.x, e.y, `荆棘-${dmg}`, '#dc2626'); this.damageEnemy(e, dmg, true); }
+      }
+    });
+    st.enemies.slice().forEach(e => {
+      if (!e.dead && !e.burrowed && e.poison > 0) {
+        e.poison--;
+        this.fx('float', e.x, e.y, '毒-1', '#16a34a');
+        this.damageEnemy(e, 1, true);
+      }
+    });
+    const core = st.enemies.find(e => !e.dead && e.type === 'lava_core');
+    if (core) {
+      const def = BOSSES.lava_core;
+      core.spreadCd--;
+      if (core.spreadCd === 1) {
+        const pool = [], N = st.board.size;
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+          if (this.isRock(x, y) || this.isLava(x, y)) continue;
+          if (x === core.x && y === core.y) continue;
+          if (st.apples.some(a => a.x === x && a.y === y)) continue;
+          pool.push({ x, y });
+        }
+        pool.sort((a, b) => (Math.abs(a.x - core.x) + Math.abs(a.y - core.y)) - (Math.abs(b.x - core.x) + Math.abs(b.y - core.y)) + (this.rng.next() - 0.5) * 4);
+        st.lavaWarn = pool.slice(0, def.spreadCount);
+        this.log('🌋 熔岩核心蓄能！红色预警格下回合将变为岩浆！');
+      } else if (core.spreadCd <= 0) {
+        st.lavaWarn.forEach(c => { if (!this.isLava(c.x, c.y)) st.lava.push({ x: c.x, y: c.y }); });
+        st.lavaWarn = [];
+        core.spreadCd = core.hp <= def.enrageHp ? def.enrageSpread : def.spreadInterval;
+        AudioFX.play('attack');
+      }
+    }
+  },
+
+  updateAllIntents() {
+    const st = this.state, head = st.segments[0];
+    st.enemies.forEach(e => {
+      e.threatCells = [];
+      if (e.dead) return;
+      if (e.type === 'beetle') {
+        e.intentText = e.cd <= 1 ? '下回合追击' : `${e.cd}回合后行动`;
+        if (e.cd <= 1) { const s = this.bfsNextStep(e, head.x, head.y); if (s) e.threatCells.push(s); }
+      } else if (e.type === 'scorpion') {
+        if (e.stun > 0) e.intentText = `眩晕 ${e.stun} 回合`;
+        else { e.intentText = '下回合直线追击'; const s = this.scorpionNextStep(e); if (s) e.threatCells.push(s); }
+      } else if (e.type === 'cactus') {
+        if (e.phase === 2) { e.intentText = '蓄力中！下回合射刺'; e.threatCells = this.getCactusLines(e); }
+        else e.intentText = e.phase === 1 ? '下回合蓄力' : '休整中';
+      } else if (e.type === 'slime' || e.type === 'mini_slime') {
+        e.intentText = e.cd <= 1 ? '下回合追击' : `${e.cd}回合后行动`;
+        if (e.cd <= 1) { const s = this.bfsNextStep(e, head.x, head.y); if (s) e.threatCells.push(s); }
+      } else if (e.type === 'rat_king') {
+        if (e.retreatCd > 0) e.intentText = `撤退 ${e.retreatCd} 回合 | 召唤:${e.summonCd}`;
+        else {
+          e.intentText = `${e.cd <= 1 ? '下回合追击' : e.cd + '回合后追击'} | 召唤:${e.summonCd}`;
+          if (e.cd <= 1) { const s = this.bfsNextStep(e, head.x, head.y); if (s) e.threatCells.push(s); }
+        }
+      } else if (e.type === 'sandworm') {
+        if (e.phase <= 3) e.intentText = `地下潜行(${e.phase}/3)`;
+        else if (e.phase === 4) {
+          e.intentText = '下回合 3×3 喷发！';
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const nx = e.x + dx, ny = e.y + dy;
+            if (this.isInBounds(nx, ny)) e.threatCells.push({ x: nx, y: ny });
+          }
+        } else e.intentText = `现身可攻击(${8 - e.phase}回合后潜行)`;
+      } else if (e.type === 'lava_core') {
+        e.intentText = e.spreadCd <= 1 ? '下回合岩浆蔓延！' : `${e.spreadCd}回合后蔓延岩浆`;
+      }
+    });
+  },
+
+  checkBossVictory() {
+    const st = this.state, lvl = LEVELS[st.levelIdx];
+    if (lvl.boss && st.enemies.every(e => !e.isBoss || e.dead)) { this.handleStageClear(); return true; }
+    return false;
+  },
+
+  handleStageClear() {
+    const st = this.state, lvl = LEVELS[st.levelIdx];
+    st.clearedStages++;
+    AudioFX.play('win');
+    let regenAdded = 0, interestGain = 0;
+    st.segments.forEach((s, i) => {
+      if (!s.gene) return;
+      const r = this.getRes(i);
+      if (s.gene.id === 'regen' && st.lostThisLevel > 0) {
+        const add = Math.ceil(st.lostThisLevel * ((50 + 25 * r) / 100));
+        for (let k = 0; k < add && st.segments.length < CONFIG.MAX_LEN; k++) {
+          const tail = st.segments[st.segments.length - 1];
+          st.segments.push({ x: tail.x, y: tail.y, prevX: tail.x, prevY: tail.y, gene: null });
+          regenAdded++;
+        }
+      }
+      if (s.gene.id === 'interest') interestGain += Math.min(3 + r, Math.floor(st.gold / 5));
+    });
+    st.gold += interestGain;
+    this.recalcResonance();
+    if (st.levelIdx === LEVELS.length - 1) {
+      st.won = true; Storage.clearRun();
+      if (this.listeners.onEnd) this.listeners.onEnd(true, '击败熔岩核心');
+      return;
+    }
+    st.rewardChoices = this.rollGeneChoices(3, Boolean(lvl.boss));
+    st.rewardChoices.forEach(id => this.markGene(id, false));
+    if (this.listeners.onStageClear) this.listeners.onStageClear({ lvl, regenAdded, interestGain });
+  },
+
+  rollGeneChoices(count, forceRare=false) {
+    const commons = GENE_LIST.filter(g => g.rarity === 'common').map(g => g.id);
+    const rares = GENE_LIST.filter(g => g.rarity === 'rare').map(g => g.id);
+    const picked = [];
+    for (let i = 0; i < count; i++) {
+      const wantRare = forceRare || this.rng.next() < 0.30;
+      let pool = (wantRare ? rares : commons).filter(id => !picked.includes(id));
+      if (!pool.length) pool = GENE_LIST.map(g => g.id).filter(id => !picked.includes(id));
+      picked.push(this.rng.pick(pool));
+    }
+    return picked;
+  },
+
+  addGeneToSnakeOrPack(geneId) {
+    const st = this.state;
+    const emptySeg = st.segments.find(s => !s.gene);
+    if (emptySeg) { emptySeg.gene = this.makeGeneInst(geneId); this.markGene(geneId, true); this.recalcResonance(); return true; }
+    const emptyPack = st.backpack.findIndex(b => !b);
+    if (emptyPack !== -1) { st.backpack[emptyPack] = this.makeGeneInst(geneId); this.markGene(geneId, true); return true; }
+    return false;
+  },
+
+  openShop() {
+    const st = this.state;
+    st.shop = {
+      genes: this.rollGeneChoices(CONFIG.SHOP_GENE_COUNT, false).map(id => ({ id, sold: false })),
+      regenSold: false,
+      rerollCost: CONFIG.SHOP_REROLL_BASE
+    };
+    st.shop.genes.forEach(item => this.markGene(item.id, false));
+  },
+
+  rerollShop() {
+    const st = this.state;
+    if (st.gold < st.shop.rerollCost) return false;
+    st.gold -= st.shop.rerollCost;
+    st.shop.rerollCost += 1;
+    st.shop.genes = this.rollGeneChoices(CONFIG.SHOP_GENE_COUNT, false).map(id => ({ id, sold: false }));
+    st.shop.genes.forEach(item => this.markGene(item.id, false));
+    AudioFX.play('coin');
+    return true;
+  },
+
+  calcScore() {
+    const st = this.state;
+    let stageScore = 0;
+    for (let i = 0; i < st.clearedStages; i++) stageScore += 100 * LEVELS[i].zone;
+    return stageScore + st.gold * 2 + st.segments.length * 10 + st.kills * 5;
+  },
+
+  enemyName(e) { return (e.isBoss ? BOSSES[e.type] : ENEMIES[e.type]).name; },
+  saveRunSnapshot() { Storage.saveRun({ rng: this.rng.snapshot(), state: JSON.parse(JSON.stringify(this.state)) }); },
+  restoreRunSnapshot(snap) { this.rng.restore(snap.rng); this.state = snap.state; this.recalcResonance(); this.updateAllIntents(); },
+  log(msg) { if (this.listeners.onLog) this.listeners.onLog(msg); },
+  fx(type, x, y, text, color) { if (this.listeners.onFX) this.listeners.onFX({ type, x, y, text, color }); }
+};
+
+const Renderer = {
+  canvas: null, ctx: null, sizePx: 320, cellPx: 40,
+  animStart: 0, particles: [], floats: [], redFlash: 0, cactusBeam: null,
+
+  init() {
+    this.canvas = document.getElementById('game-canvas');
+    this.ctx = this.canvas.getContext('2d');
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    requestAnimationFrame(t => this.loop(t));
+  },
+
+  resize() {
+    const wrap = document.getElementById('board-wrap');
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    const s = Math.max(200, Math.floor(Math.min(rect.width - 6, rect.height - 6)));
+    this.sizePx = s;
+    const dpr = window.devicePixelRatio || 1;
+    this.canvas.width = Math.floor(s * dpr);
+    this.canvas.height = Math.floor(s * dpr);
+    this.canvas.style.width = s + 'px';
+    this.canvas.style.height = s + 'px';
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  },
+
+  triggerMoveAnim() { this.animStart = performance.now(); },
+
+  pushFX(ev) {
+    const reduced = Game.meta.settings.reducedMotion;
+    if (ev.type === 'float') {
+      this.floats.push({ x: ev.x, y: ev.y, text: ev.text, color: ev.color || '#fff', born: performance.now() });
+    } else if (ev.type === 'apple' && !reduced) {
+      for (let i = 0; i < 10; i++) {
+        const ang = (Math.PI * 2 * i) / 10;
+        this.particles.push({ x: ev.x + 0.5, y: ev.y + 0.5, vx: Math.cos(ang)*2.6, vy: Math.sin(ang)*2.6, color: '#ef4444', born: performance.now(), life: 360 });
+      }
+    } else if (ev.type === 'hurt') {
+      this.redFlash = 1;
+      if (!reduced) {
+        const w = document.getElementById('board-wrap');
+        w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
+      }
+    } else if (ev.type === 'cactus' && !reduced) {
+      this.cactusBeam = { cells: ev.text, born: performance.now() };
+    } else if (ev.type === 'resonance') {
+      document.querySelectorAll('#battle-gene-bar .gene-slot').forEach(el => {
+        el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+      });
+    }
+  },
+
+  cellFromClient(cx, cy) {
+    if (!Game.state || !Game.state.board) return null;
+    const r = this.canvas.getBoundingClientRect();
+    const x = Math.floor((cx - r.left) / (r.width / Game.state.board.size));
+    const y = Math.floor((cy - r.top) / (r.height / Game.state.board.size));
+    if (x < 0 || y < 0 || x >= Game.state.board.size || y >= Game.state.board.size) return null;
+    return { x, y };
+  },
+
+  loop(now) { this.draw(now); requestAnimationFrame(t => this.loop(t)); },
+
+  draw(now) {
+    const st = Game.state;
+    if (!st || !st.board || !document.getElementById('screen-game').classList.contains('active')) return;
+    const ctx = this.ctx, N = st.board.size, cs = this.sizePx / N;
+    this.cellPx = cs;
+    const zone = ZONES[LEVELS[st.levelIdx].zone];
+    const reduced = Game.meta.settings.reducedMotion;
+    const tAnim = reduced ? 1 : Math.min(1, (now - this.animStart) / CONFIG.MOVE_ANIM_MS);
+    const ease = tAnim * (2 - tAnim);
+
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      ctx.fillStyle = (x + y) % 2 === 0 ? zone.floorA : zone.floorB;
+      ctx.fillRect(x * cs, y * cs, cs, cs);
+    }
+
+    st.lava.forEach(l => {
+      ctx.fillStyle = '#ea580c'; ctx.fillRect(l.x * cs + 2, l.y * cs + 2, cs - 4, cs - 4);
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(l.x * cs + cs * 0.4, l.y * cs + cs * 0.45, cs * 0.14, 0, Math.PI * 2); ctx.fill();
+    });
+    const pulse = 0.35 + 0.25 * Math.sin(now / 180);
+    st.lavaWarn.forEach(w => {
+      ctx.fillStyle = `rgba(239,68,68,${pulse})`; ctx.fillRect(w.x * cs + 2, w.y * cs + 2, cs - 4, cs - 4);
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.5; ctx.strokeRect(w.x * cs + 3, w.y * cs + 3, cs - 6, cs - 6);
+    });
+
+    st.enemies.forEach(e => {
+      if (e.dead || !e.threatCells || !e.threatCells.length) return;
+      e.threatCells.forEach(c => {
+        ctx.fillStyle = `rgba(239,68,68,${e.type === 'cactus' || e.type === 'sandworm' ? pulse + 0.1 : 0.26})`;
+        ctx.fillRect(c.x * cs + 2, c.y * cs + 2, cs - 4, cs - 4);
+        ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2; ctx.strokeRect(c.x * cs + 3, c.y * cs + 3, cs - 6, cs - 6);
+      });
+      if (e.type === 'cactus' && e.phase === 2) {
+        ctx.strokeStyle = 'rgba(220,38,38,0.85)'; ctx.lineWidth = 3;
+        e.threatCells.forEach(c => {
+          ctx.beginPath(); ctx.moveTo((e.x + 0.5) * cs, (e.y + 0.5) * cs); ctx.lineTo((c.x + 0.5) * cs, (c.y + 0.5) * cs); ctx.stroke();
+        });
+      }
+    });
+
+    st.board.rocks.forEach(k => {
+      const [x, y] = k.split(',').map(Number);
+      this.roundRect(ctx, x * cs + 3, y * cs + 3, cs - 6, cs - 6, 8, zone.rock, '#1e1b18', 2.5);
+      ctx.fillStyle = zone.rockHi; ctx.fillRect(x * cs + 8, y * cs + 7, cs * 0.35, cs * 0.18);
+    });
+
+    st.apples.forEach(a => {
+      const bob = reduced ? 0 : Math.sin(now / 240 + a.x) * 2;
+      ctx.font = `${Math.floor(cs * 0.62)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🍎', (a.x + 0.5) * cs, (a.y + 0.53) * cs + bob);
+    });
+    if (st.exit) {
+      const ex = st.exit.x * cs, ey = st.exit.y * cs;
+      this.roundRect(ctx, ex + 3, ey + 3, cs - 6, cs - 6, 10, '#fde047', '#1e1b18', 3);
+      ctx.font = `${Math.floor(cs * 0.6)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🚪', ex + cs / 2, ey + cs / 2 + 1);
+    }
+
+    for (let i = st.segments.length - 1; i >= 0; i--) {
+      const s = st.segments[i];
+      const gx = (s.prevX !== undefined ? s.prevX + (s.x - s.prevX) * ease : s.x) * cs;
+      const gy = (s.prevY !== undefined ? s.prevY + (s.y - s.prevY) * ease : s.y) * cs;
+      const pad = i === 0 ? 2 : 4;
+      const col = s.gene ? COLORS[GENES[s.gene.id].color].hex : '#1e1b18';
+      const fill = i === 0 ? zone.snakeHead : (s.gene ? '#fffdf7' : zone.snakeBody);
+      this.roundRect(ctx, gx + pad, gy + pad, cs - pad * 2, cs - pad * 2, 9, fill, col, s.gene ? 3.2 : 2.2);
+      if (!s.gene && i > 0) {
+        ctx.strokeStyle = 'rgba(0,0,0,0.16)'; ctx.lineWidth = 1.5;
+        ctx.strokeRect(gx + cs * 0.3, gy + cs * 0.3, cs * 0.4, cs * 0.4);
+      }
+      if (s.gene) {
+        ctx.font = `${Math.floor(cs * 0.46)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(GENES[s.gene.id].icon, gx + cs / 2, gy + cs / 2 + 1);
+      }
+      if (i === 0) {
+        const dx = st.dir.x, dy = st.dir.y;
+        const ex1 = gx + cs / 2 + dx * cs * 0.22 - dy * cs * 0.16, ey1 = gy + cs / 2 + dy * cs * 0.22 + dx * cs * 0.16;
+        const ex2 = gx + cs / 2 + dx * cs * 0.22 + dy * cs * 0.16, ey2 = gy + cs / 2 + dy * cs * 0.22 - dx * cs * 0.16;
+        [[ex1, ey1], [ex2, ey2]].forEach(([ex, ey]) => {
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, ey, cs * 0.11, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#1e1b18'; ctx.beginPath(); ctx.arc(ex + dx * 1.5, ey + dy * 1.5, cs * 0.055, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+    }
+
+    st.enemies.forEach(e => {
+      if (e.dead) return;
+      const gx = (e.prevX !== undefined ? e.prevX + (e.x - e.prevX) * ease : e.x) * cs;
+      const gy = (e.prevY !== undefined ? e.prevY + (e.y - e.prevY) * ease : e.y) * cs;
+      if (e.burrowed) {
+        ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(gx + cs / 2, gy + cs / 2, cs * 0.34, 0, Math.PI * 2); ctx.stroke();
+        ctx.font = `${Math.floor(cs * 0.45)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('〰️', gx + cs / 2, gy + cs / 2);
+      } else {
+        this.roundRect(ctx, gx + 3, gy + 3, cs - 6, cs - 6, 9, e.isBoss ? '#fecaca' : '#fff5f5', '#1e1b18', 2.5);
+        const def = e.isBoss ? BOSSES[e.type] : ENEMIES[e.type];
+        ctx.font = `${Math.floor(cs * 0.54)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(def.icon, gx + cs / 2, gy + cs / 2 + 1);
+      }
+      this.badge(ctx, gx + cs - 10, gy + 10, `${e.hp}`, '#dc2626');
+      let cdLabel = '';
+      if (e.stun > 0) cdLabel = `💤${e.stun}`;
+      else if (e.type === 'cactus') cdLabel = e.phase === 2 ? '!' : `${3 - e.phase}`;
+      else if (e.type === 'sandworm') cdLabel = e.phase === 4 ? '!' : `${e.phase}/7`;
+      else if (e.type === 'lava_core') cdLabel = `${e.spreadCd}`;
+      else if (e.type === 'rat_king') cdLabel = e.retreatCd > 0 ? `🏃${e.retreatCd}` : `${e.cd}`;
+      else cdLabel = `${e.cd}`;
+      this.badge(ctx, gx + 11, gy + cs - 10, cdLabel, '#1e1b18');
+      if (e.poison > 0) this.badge(ctx, gx + 10, gy + 10, `🧪`, '#16a34a');
+    });
+
+    if (this.cactusBeam && now - this.cactusBeam.born < 220) {
+      ctx.fillStyle = 'rgba(254,202,202,0.75)';
+      this.cactusBeam.cells.forEach(c => ctx.fillRect(c.x * cs + 4, c.y * cs + 4, cs - 8, cs - 8));
+    }
+
+    this.particles = this.particles.filter(p => now - p.born < p.life);
+    this.particles.forEach(p => {
+      const k = (now - p.born) / p.life;
+      ctx.globalAlpha = 1 - k; ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc((p.x + p.vx * k * 0.4) * cs, (p.y + p.vy * k * 0.4) * cs, 4 * (1 - k), 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+    this.floats = this.floats.filter(f => now - f.born < 750);
+    this.floats.forEach(f => {
+      const k = (now - f.born) / 750;
+      ctx.globalAlpha = 1 - k; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.lineWidth = 3; ctx.strokeStyle = '#1e1b18';
+      const fx = (f.x + 0.5) * cs, fy = (f.y + 0.2) * cs - k * 24;
+      ctx.strokeText(f.text, fx, fy); ctx.fillStyle = f.color; ctx.fillText(f.text, fx, fy);
+      ctx.globalAlpha = 1;
+    });
+    if (this.redFlash > 0) {
+      ctx.fillStyle = `rgba(220,38,38,${this.redFlash * 0.35})`;
+      ctx.fillRect(0, 0, this.sizePx, this.sizePx);
+      this.redFlash = Math.max(0, this.redFlash - 0.08);
+    }
+  },
+
+  roundRect(ctx, x, y, w, h, r, fill, stroke, lw=2) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  },
+
+  badge(ctx, x, y, text, bg) {
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x, y, 8.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + 0.5);
+  }
+};
+
+const UI = {
+  selectedAsc: 0, prevScreen: 'screen-title', inputBusy: false, bufferedInput: null,
+  shopSelection: null, pendingRewardGene: null, forcedSeed: undefined,
+
+  init() {
+    Renderer.init();
+    this.applySettings();
+    this.bindEvents();
+    this.renderTitle();
+    Game.listeners.onLog = msg => { document.getElementById('log-text').textContent = msg; };
+    Game.listeners.onFX = ev => Renderer.pushFX(ev);
+    Game.listeners.onState = () => this.renderBattleUI();
+    Game.listeners.onStageClear = info => this.showStageClear(info);
+    Game.listeners.onEnd = (won, reason) => this.showEndScreen(won, reason);
+
+    const autoPause = () => {
+      if (document.getElementById('screen-game').classList.contains('active') &&
+          Game.state && !Game.state.dead && !Game.state.won && !Game.state.paused) {
+        this.togglePause(true);
+      }
+    };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+    window.addEventListener('blur', autoPause);
+  },
+
+  showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (id === 'screen-game') { Renderer.resize(); this.renderBattleUI(); }
+  },
+
+  setZoneTheme(zoneNum) { document.body.className = ZONES[zoneNum].theme; },
+
+  applySettings() {
+    const s = Game.meta.settings;
+    AudioFX.volume = s.volume;
+    document.getElementById('set-volume').value = s.volume;
+    document.getElementById('set-reduced').checked = s.reducedMotion;
+    document.getElementById('set-dpad').checked = s.showDpad;
+    document.getElementById('controls-bar').classList.toggle('hidden', !s.showDpad);
+    setTimeout(() => Renderer.resize(), 30);
+  },
+
+  renderTitle() {
+    this.setZoneTheme(1);
+    const meta = Game.meta;
+    this.selectedAsc = Math.min(this.selectedAsc, meta.maxAscension);
+    document.getElementById('asc-title').textContent = `进阶 ${this.selectedAsc}`;
+    document.getElementById('asc-desc').textContent = ASCENSIONS[this.selectedAsc].desc;
+    document.getElementById('btn-asc-prev').disabled = this.selectedAsc <= 0;
+    document.getElementById('btn-asc-next').disabled = this.selectedAsc >= meta.maxAscension;
+    document.getElementById('btn-continue').style.display = Storage.loadRun() ? 'inline-flex' : 'none';
+    document.getElementById('meta-stats').innerHTML =
+      `<span>🏆 最高分 ${meta.highScore}</span><span>👑 通关 ${meta.wins}</span><span>📖 图鉴 ${Object.keys(meta.seenGenes).length}/${GENE_LIST.length}</span>`;
+  },
+
+  renderStarterChoices() {
+    const box = document.getElementById('starter-list');
+    box.innerHTML = '';
+    CONFIG.STARTER_GENES.forEach(id => {
+      box.appendChild(this.buildGeneCard(GENES[id], 0, () => {
+        AudioFX.play('click');
+        Game.newRun(this.selectedAsc, id, this.forcedSeed);
+        this.forcedSeed = undefined;
+        this.showScreen('screen-game');
+      }));
+    });
+  },
+
+  buildGeneCard(g, res, onClick, priceText=null) {
+    const col = COLORS[g.color], btn = document.createElement('button');
+    btn.className = 'gene-card';
+    btn.innerHTML = `
+      <div class="icon-box ${col.css}">${g.icon}</div>
+      <div class="info">
+        <div class="name-row">
+          <span>${g.name}</span>
+          <span class="tag ${g.rarity === 'rare' ? 'rare' : ''}">${g.rarity === 'rare' ? '稀有' : '普通'}</span>
+          <span class="tag">${col.mark} ${col.name}</span>
+          ${priceText ? `<span class="tag" style="margin-left:auto;background:#fde047;">${priceText}</span>` : ''}
+        </div>
+        <div class="desc"><b>${g.timing}：</b>${g.desc(res)}</div>
+      </div>`;
+    btn.onclick = onClick;
+    return btn;
+  },
+
+  renderBattleUI() {
+    const st = Game.state;
+    if (!st) return;
+    const lvl = LEVELS[st.levelIdx];
+    this.setZoneTheme(lvl.zone);
+    document.getElementById('hud-level').textContent = `${lvl.id} ${ZONES[lvl.zone].name}`;
+    document.getElementById('hud-apples').textContent = lvl.boss ? '⚔️ BOSS' : `🍎 ${st.applesEaten}/${st.appleGoal}`;
+    document.getElementById('hud-gold').textContent = `💰 ${st.gold}`;
+    document.getElementById('hud-len').textContent = `🐍 ${st.segments.length}/${CONFIG.MAX_LEN}`;
+    const sh = document.getElementById('hud-shield');
+    sh.style.display = st.shield > 0 ? 'inline-flex' : 'none'; sh.textContent = `🛡️ ${st.shield}`;
+    const fr = document.getElementById('hud-free');
+    fr.style.display = st.freeActions > 0 ? 'inline-flex' : 'none'; fr.textContent = `⚡ ${st.freeActions}`;
+    document.getElementById('hud-seed').textContent = `种子: ${st.seed}`;
+    this.renderGeneBar(document.getElementById('battle-gene-bar'), false);
+    this.renderTutorial();
+  },
+
+  renderTutorial() {
+    const st = Game.state, el = document.getElementById('tutorial-bubble');
+    if (!st || !st.tutorialStep) { el.style.display = 'none'; return; }
+    const msgs = {
+      1: '👋 欢迎来到《蛇变》！用方向键/WASD 或滑动屏幕移动蛇。每移动一步，世界推进一回合。',
+      2: '🍎 去吃苹果吧！吃苹果可增长身体（生命值）并赚金币。注意：撞岩石、撞墙或撞自己会永久失去尾节！',
+      3: '🧬 继续吃够 4 个苹果开启出口！点击下方基因槽可查看效果，相邻同色基因会触发共鸣强化。',
+      4: '🚪 出口已出现！移动进入金色大门即可过关，领取新基因！'
+    };
+    el.textContent = msgs[st.tutorialStep] || '';
+    el.style.display = msgs[st.tutorialStep] ? 'block' : 'none';
+  },
+
+  renderGeneBar(container, interactive) {
+    const st = Game.state;
+    container.innerHTML = '';
+    st.segments.forEach((seg, idx) => {
+      if (idx > 0) {
+        const prev = st.segments[idx - 1];
+        const linked = seg.gene && prev.gene && GENES[seg.gene.id].color === GENES[prev.gene.id].color;
+        const link = document.createElement('div');
+        link.className = 'gene-link' + (linked ? ' active' : '');
+        if (linked) { const hex = COLORS[GENES[seg.gene.id].color].hex; link.style.background = hex; link.style.color = hex; }
+        container.appendChild(link);
+      }
+      const slot = document.createElement('div'), r = Game.getRes(idx);
+      const isSel = interactive && this.shopSelection && this.shopSelection.area === 'seg' && this.shopSelection.idx === idx;
+      slot.className = 'gene-slot' + (idx === 0 ? ' is-head' : '') + (isSel ? ' selected' : '');
+      if (seg.gene) {
+        const g = GENES[seg.gene.id], col = COLORS[g.color];
+        slot.classList.add(col.css);
+        slot.innerHTML = `<span class="c-mark">${col.mark}</span><span>${g.icon}</span>${r > 0 ? `<span class="r-badge">R${r}</span>` : ''}`;
+      } else slot.innerHTML = `<span style="opacity:0.35;font-size:12px;">空</span>`;
+      slot.onclick = () => {
+        if (interactive) this.onShopSlotClick('seg', idx);
+        else if (seg.gene) { const g = GENES[seg.gene.id]; Game.log(`${g.icon}${g.name}(共鸣R${r})：${g.desc(r)}`); }
+      };
+      container.appendChild(slot);
+    });
+  },
+
+  queueAction(dx, dy, isWait=false) {
+    if (!document.getElementById('screen-game').classList.contains('active')) return;
+    if (Game.state && Game.state.paused) return;
+    if (this.inputBusy) { this.bufferedInput = { dx, dy, isWait }; return; }
+    if (!Game.playerAct(dx, dy, isWait)) return;
+    Renderer.triggerMoveAnim();
+    const delay = Game.meta.settings.reducedMotion ? 20 : CONFIG.MOVE_ANIM_MS;
+    this.inputBusy = true;
+    setTimeout(() => {
+      this.inputBusy = false;
+      if (this.bufferedInput) {
+        const next = this.bufferedInput; this.bufferedInput = null;
+        this.queueAction(next.dx, next.dy, next.isWait);
+      }
+    }, delay);
+  },
+
+  showStageClear({ lvl, regenAdded, interestGain }) {
+    const st = Game.state;
+    document.getElementById('stage-clear-title').textContent = `🎉 通过 ${lvl.id} ${ZONES[lvl.zone].name}！`;
+    let html = `当前长度：<b>${st.segments.length}</b> 节<br>当前金币：<b>${st.gold}</b> 💰<br>本局击杀：<b>${st.kills}</b>`;
+    if (regenAdded > 0) html += `<br>🌿 再生回复了 <b>+${regenAdded}</b> 节身体`;
+    if (interestGain > 0) html += `<br>🏦 利息获得了 <b>+${interestGain}</b> 💰`;
+    document.getElementById('stage-clear-body').innerHTML = html;
+    this.showScreen('screen-victory-stage');
+  },
+
+  showRewardScreen() {
+    const st = Game.state;
+    this.pendingRewardGene = null;
+    document.getElementById('reward-gold').textContent = `💰 ${st.gold}`;
+    document.getElementById('reward-full-panel').style.display = 'none';
+    const list = document.getElementById('reward-list'); list.innerHTML = '';
+    st.rewardChoices.forEach(id => {
+      list.appendChild(this.buildGeneCard(GENES[id], 0, () => {
+        AudioFX.play('click');
+        if (Game.addGeneToSnakeOrPack(id)) this.enterShopScreen();
+        else { this.pendingRewardGene = id; this.renderRewardFullDiscard(); }
+      }));
+    });
+    this.showScreen('screen-reward');
+  },
+
+  renderRewardFullDiscard() {
+    const st = Game.state;
+    document.getElementById('reward-full-panel').style.display = 'block';
+    const box = document.getElementById('reward-discard-slots'); box.innerHTML = '';
+    const makeBtn = (gene, onDrop) => {
+      const g = GENES[gene.id], b = document.createElement('button');
+      b.className = `btn btn-sm ${COLORS[g.color].css}`; b.textContent = `${g.icon} ${g.name}`;
+      b.onclick = onDrop; box.appendChild(b);
+    };
+    st.segments.forEach(s => { if (s.gene) makeBtn(s.gene, () => { s.gene = null; st.gold += CONFIG.DISCARD_GENE_GOLD; Game.addGeneToSnakeOrPack(this.pendingRewardGene); AudioFX.play('coin'); this.enterShopScreen(); }); });
+    st.backpack.forEach((b, i) => { if (b) makeBtn(b, () => { st.backpack[i] = null; st.gold += CONFIG.DISCARD_GENE_GOLD; Game.addGeneToSnakeOrPack(this.pendingRewardGene); AudioFX.play('coin'); this.enterShopScreen(); }); });
+  },
+
+  enterShopScreen() { Game.openShop(); this.shopSelection = null; this.renderShop(); this.showScreen('screen-shop'); },
+
+  renderShop() {
+    const st = Game.state;
+    Game.recalcResonance();
+    document.getElementById('shop-gold').textContent = `💰 ${st.gold}`;
+    document.getElementById('shop-len').textContent = `🐍 ${st.segments.length}/${CONFIG.MAX_LEN}`;
+    this.renderGeneBar(document.getElementById('shop-gene-bar'), true);
+
+    const pack = document.getElementById('shop-backpack'); pack.innerHTML = '';
+    st.backpack.forEach((gInst, idx) => {
+      const slot = document.createElement('div');
+      const isSel = this.shopSelection && this.shopSelection.area === 'pack' && this.shopSelection.idx === idx;
+      slot.className = 'gene-slot' + (isSel ? ' selected' : '');
+      if (gInst) {
+        const g = GENES[gInst.id], col = COLORS[g.color];
+        slot.classList.add(col.css);
+        slot.innerHTML = `<span class="c-mark">${col.mark}</span><span>${g.icon}</span>`;
+      } else slot.innerHTML = `<span style="opacity:0.35;font-size:11px;">包</span>`;
+      slot.onclick = () => this.onShopSlotClick('pack', idx);
+      pack.appendChild(slot);
+    });
+
+    const discBtn = document.getElementById('btn-discard-gene'), detail = document.getElementById('shop-gene-detail');
+    if (this.shopSelection) {
+      const { area, idx } = this.shopSelection;
+      const gInst = area === 'seg' ? st.segments[idx].gene : st.backpack[idx];
+      if (gInst) {
+        const g = GENES[gInst.id], r = area === 'seg' ? Game.getRes(idx) : 0;
+        discBtn.style.display = 'inline-flex';
+        detail.innerHTML = `<b>${g.icon} ${g.name}</b>（${COLORS[g.color].name}${area === 'seg' ? ` · 共鸣 R${r}` : ' · 背包中'}）<br>${g.timing}：${g.desc(r)}`;
+      } else { discBtn.style.display = 'none'; detail.textContent = '已选中空槽位，点击其他基因即可移入此处。'; }
+    } else { discBtn.style.display = 'none'; detail.textContent = '点击任意基因槽或背包格可查看详情并交换位置。'; }
+
+    const discPct = Math.round(Game.getMerchantDiscount() * 100);
+    document.getElementById('shop-discount-note').textContent =
+      (discPct > 0 ? `⚖️ 商人折扣 -${discPct}%` : '') + (st.ascension >= 3 ? '（进阶3 +25%物价）' : '');
+    const rrBtn = document.getElementById('btn-reroll');
+    rrBtn.textContent = `🔄 刷新 (${st.shop.rerollCost}💰)`; rrBtn.disabled = st.gold < st.shop.rerollCost;
+
+    const itemsBox = document.getElementById('shop-items'); itemsBox.innerHTML = '';
+    st.shop.genes.forEach(item => {
+      const g = GENES[item.id];
+      const price = Game.getShopPrice(g.rarity === 'rare' ? CONFIG.SHOP_PRICE_RARE : CONFIG.SHOP_PRICE_COMMON);
+      const row = document.createElement('div'); row.className = 'shop-item';
+      row.innerHTML = `<div style="display:flex;align-items:center;gap:8px;min-width:0;"><div class="gene-slot ${COLORS[g.color].css}" style="width:36px;height:36px;font-size:16px;">${g.icon}</div><div style="min-width:0;"><div style="font-weight:900;font-size:13px;">${g.name} <span class="tag ${g.rarity==='rare'?'rare':''}">${g.rarity==='rare'?'稀有':'普通'}</span></div><div class="muted" style="font-size:11px;">${g.desc(0)}</div></div></div>`;
+      const buy = document.createElement('button');
+      buy.className = 'btn btn-sm btn-gold';
+      buy.textContent = item.sold ? '已售' : `${price}💰`;
+      buy.disabled = item.sold || st.gold < price;
+      buy.onclick = () => {
+        if (!Game.addGeneToSnakeOrPack(item.id)) { detail.innerHTML = '<b style="color:var(--danger);">槽位与背包已满！请先丢弃一个基因再购买。</b>'; return; }
+        st.gold -= price; item.sold = true; AudioFX.play('coin'); this.renderShop();
+      };
+      row.appendChild(buy); itemsBox.appendChild(row);
+    });
+
+    const regenPrice = Game.getShopPrice(CONFIG.SHOP_REGEN_PRICE);
+    const rRow = document.createElement('div'); rRow.className = 'shop-item';
+    rRow.innerHTML = `<div style="display:flex;align-items:center;gap:8px;"><div class="gene-slot g-green" style="width:36px;height:36px;">🌿</div><div><div style="font-weight:900;font-size:13px;">再生（限购 1 次）</div><div class="muted" style="font-size:11px;">立即长回 +2 个空节（上限 14）</div></div></div>`;
+    const rBuy = document.createElement('button');
+    rBuy.className = 'btn btn-sm btn-gold';
+    const atMax = st.segments.length >= CONFIG.MAX_LEN;
+    rBuy.textContent = st.shop.regenSold ? '已购' : (atMax ? '满长' : `${regenPrice}💰`);
+    rBuy.disabled = st.shop.regenSold || atMax || st.gold < regenPrice;
+    rBuy.onclick = () => {
+      st.gold -= regenPrice; st.shop.regenSold = true;
+      for (let k = 0; k < CONFIG.SHOP_REGEN_AMOUNT && st.segments.length < CONFIG.MAX_LEN; k++) {
+        const tail = st.segments[st.segments.length - 1];
+        st.segments.push({ x: tail.x, y: tail.y, prevX: tail.x, prevY: tail.y, gene: null });
+      }
+      AudioFX.play('apple'); this.renderShop();
+    };
+    rRow.appendChild(rBuy); itemsBox.appendChild(rRow);
+  },
+
+  onShopSlotClick(area, idx) {
+    const st = Game.state;
+    AudioFX.play('click');
+    if (!this.shopSelection) { this.shopSelection = { area, idx }; this.renderShop(); return; }
+    const prev = this.shopSelection;
+    if (prev.area === area && prev.idx === idx) { this.shopSelection = null; this.renderShop(); return; }
+    const getVal = sel => sel.area === 'seg' ? st.segments[sel.idx].gene : st.backpack[sel.idx];
+    const setVal = (sel, v) => { if (sel.area === 'seg') st.segments[sel.idx].gene = v; else st.backpack[sel.idx] = v; };
+    const a = getVal(prev), b = getVal({ area, idx });
+    setVal(prev, b); setVal({ area, idx }, a);
+    this.shopSelection = null; Game.recalcResonance();
+    if (st.resonances.some(r => r > 0)) AudioFX.play('resonance');
+    this.renderShop();
+  },
+
+  proceedToNextLevel() {
+    const nextIdx = Game.state.levelIdx + 1, lvl = LEVELS[nextIdx];
+    Game.startLevel(nextIdx);
+    this.showScreen('screen-game');
+    if (lvl.boss) {
+      const b = BOSSES[lvl.boss], hp = Math.ceil(b.hp * (Game.state.ascension >= 4 ? 1.3 : 1));
+      document.getElementById('boss-icon').textContent = b.icon;
+      document.getElementById('boss-name').textContent = b.name;
+      document.getElementById('boss-hp').textContent = `HP ${hp}`;
+      document.getElementById('boss-desc').textContent = b.desc;
+      document.getElementById('modal-boss').classList.add('active');
+    }
+  },
+
+  showEndScreen(won, reason) {
+    const st = Game.state, score = Game.calcScore();
+    if (score > Game.meta.highScore) Game.meta.highScore = score;
+    let unlocked = false;
+    if (won) {
+      Game.meta.wins++;
+      if (st.ascension === Game.meta.maxAscension && Game.meta.maxAscension < 4) { Game.meta.maxAscension++; unlocked = true; }
+    }
+    Storage.saveMeta(Game.meta);
+    document.getElementById('end-icon').textContent = won ? '🏆' : '💀';
+    document.getElementById('end-title').textContent = won ? '恭喜通关！' : '蛇变终止';
+    document.getElementById('end-desc').textContent = won
+      ? `你征服了全部 9 关（进阶 ${st.ascension}）！${unlocked ? ' 🎉 已解锁下一进阶！' : ''}`
+      : `倒在 ${LEVELS[st.levelIdx].id} · 死因：${reason}`;
+    document.getElementById('end-stats').innerHTML =
+      `本局得分：<b>${score}</b>（最高 ${Game.meta.highScore}）<br>通过关卡：${st.clearedStages} / 9<br>最终长度：${st.segments.length} 节 · 剩余金币：${st.gold} 💰<br>总击杀数：${st.kills} · 本局种子：${st.seed}`;
+    this.showScreen('screen-end');
+  },
+
+  renderCodex() {
+    const meta = Game.meta;
+    document.getElementById('codex-progress').textContent = `已发现 ${Object.keys(meta.seenGenes).length}/${GENE_LIST.length} · 已使用 ${Object.keys(meta.usedGenes).length}/${GENE_LIST.length}`;
+    const list = document.getElementById('codex-list'); list.innerHTML = '';
+    GENE_LIST.forEach(g => {
+      const seen = meta.seenGenes[g.id], used = meta.usedGenes[g.id], col = COLORS[g.color];
+      const card = document.createElement('div'); card.className = 'gene-card'; card.style.cursor = 'default';
+      card.innerHTML = !seen
+        ? `<div class="icon-box" style="opacity:0.4;">❓</div><div class="info"><div class="name-row">未发现的基因 <span class="tag">${col.mark} ${col.name}</span></div><div class="desc muted">在冒险中遇到以解锁图鉴。</div></div>`
+        : `<div class="icon-box ${col.css}">${g.icon}</div><div class="info"><div class="name-row">${g.name} <span class="tag ${g.rarity==='rare'?'rare':''}">${g.rarity==='rare'?'稀有':'普通'}</span> ${used ? '<span class="tag" style="background:#bbf7d0;">已用</span>' : ''}</div><div class="desc"><b>${g.timing}：</b>${g.desc(0)}（每级共鸣强化）</div></div>`;
+      list.appendChild(card);
+    });
+  },
+
+  togglePause(show) {
+    if (!Game.state) return;
+    Game.state.paused = show;
+    document.getElementById('pause-seed').textContent = `本局种子：${Game.state.seed} · 进阶 ${Game.state.ascension}`;
+    document.getElementById('modal-pause').classList.toggle('active', show);
+  },
+
+  showTooltipAt(clientX, clientY) {
+    const cell = Renderer.cellFromClient(clientX, clientY), tip = document.getElementById('tooltip');
+    if (!cell || !Game.state) { tip.style.display = 'none'; return; }
+    const st = Game.state, e = st.enemies.find(en => !en.dead && en.x === cell.x && en.y === cell.y);
+    let html = '';
+    if (e) {
+      const def = e.isBoss ? BOSSES[e.type] : ENEMIES[e.type];
+      html = `<b>${def.icon} ${def.name}</b> HP ${e.hp}/${e.maxHp}<br>意图：${e.intentText}${e.poison > 0 ? `<br>🧪 中毒：${e.poison} 回合` : ''}<br><span style="opacity:0.85;">${def.desc}</span>`;
+    } else if (Game.isRock(cell.x, cell.y)) html = '<b>🪨 岩石</b><br>阻挡移动，撞击会受伤（磨牙可击碎）。';
+    else if (Game.isLava(cell.x, cell.y)) html = '<b>🔥 岩浆</b><br>可通行，但踏入时头部受到 1 次伤害。';
+    else if (st.exit && st.exit.x === cell.x && st.exit.y === cell.y) html = '<b>🚪 出口</b><br>进入即可通过本关。';
+    else if (st.apples.some(a => a.x === cell.x && a.y === cell.y)) html = '<b>🍎 苹果</b><br>长度 +1、金币 +1、关卡进度 +1。';
+    else {
+      const si = Game.getSnakeIndexAt(cell.x, cell.y);
+      if (si !== -1) {
+        const g = st.segments[si].gene, r = Game.getRes(si);
+        html = `<b>🐍 ${si === 0 ? '蛇头' : `第 ${si + 1} 节`}</b><br>${g ? `${GENES[g.id].icon} ${GENES[g.id].name} (R${r})：${GENES[g.id].desc(r)}` : '空基因槽'}`;
+      }
+    }
+    if (!html) { tip.style.display = 'none'; return; }
+    tip.innerHTML = html; tip.style.display = 'block';
+    const appRect = document.getElementById('app').getBoundingClientRect();
+    tip.style.left = Math.min(appRect.width - 230, Math.max(8, clientX - appRect.left - 40)) + 'px';
+    tip.style.top = Math.max(8, clientY - appRect.top - 75) + 'px';
+  },
+
+  bindEvents() {
+    document.getElementById('btn-start').onclick = () => { AudioFX.play('click'); this.renderStarterChoices(); this.showScreen('screen-starter'); };
+    document.getElementById('btn-continue').onclick = () => { const snap = Storage.loadRun(); if (!snap) return; AudioFX.play('click'); Game.restoreRunSnapshot(snap); this.showScreen('screen-game'); };
+    document.getElementById('btn-asc-prev').onclick = () => { if (this.selectedAsc > 0) { this.selectedAsc--; AudioFX.play('click'); this.renderTitle(); } };
+    document.getElementById('btn-asc-next').onclick = () => { if (this.selectedAsc < Game.meta.maxAscension) { this.selectedAsc++; AudioFX.play('click'); this.renderTitle(); } };
+    document.getElementById('btn-codex').onclick = () => { AudioFX.play('click'); this.renderCodex(); this.showScreen('screen-codex'); };
+    document.getElementById('btn-codex-back').onclick = () => { AudioFX.play('click'); this.renderTitle(); this.showScreen('screen-title'); };
+    document.getElementById('btn-settings-title').onclick = () => { this.prevScreen = 'screen-title'; AudioFX.play('click'); this.showScreen('screen-settings'); };
+    document.getElementById('btn-settings-back').onclick = () => { AudioFX.play('click'); this.showScreen(this.prevScreen); };
+    document.getElementById('btn-starter-back').onclick = () => { AudioFX.play('click'); this.renderTitle(); this.showScreen('screen-title'); };
+    document.getElementById('btn-mute').onclick = e => { AudioFX.muted = !AudioFX.muted; e.target.textContent = AudioFX.muted ? '🔇' : '🔊'; };
+    document.getElementById('btn-pause').onclick = () => { AudioFX.play('click'); this.togglePause(true); };
+    document.getElementById('btn-resume').onclick = () => { AudioFX.play('click'); this.togglePause(false); };
+    document.getElementById('btn-pause-settings').onclick = () => { this.togglePause(false); this.prevScreen = 'screen-game'; this.showScreen('screen-settings'); };
+    document.getElementById('btn-abandon').onclick = () => { this.togglePause(false); Storage.clearRun(); this.showEndScreen(false, '主动放弃'); };
+    document.getElementById('btn-boss-fight').onclick = () => { AudioFX.play('attack'); document.getElementById('modal-boss').classList.remove('active'); };
+
+    document.querySelectorAll('.dpad .btn').forEach(btn => {
+      btn.onclick = () => { const [dx, dy] = btn.dataset.dir.split(',').map(Number); this.queueAction(dx, dy, false); };
+    });
+    document.getElementById('btn-wait').onclick = () => this.queueAction(0, 0, true);
+
+    window.addEventListener('keydown', e => {
+      if (!document.getElementById('screen-game').classList.contains('active')) return;
+      if (document.querySelector('.overlay.active')) return;
+      const map = { ArrowUp:[0,-1], KeyW:[0,-1], ArrowDown:[0,1], KeyS:[0,1], ArrowLeft:[-1,0], KeyA:[-1,0], ArrowRight:[1,0], KeyD:[1,0] };
+      if (map[e.code]) { e.preventDefault(); this.queueAction(map[e.code][0], map[e.code][1], false); }
+      else if (e.code === 'Space') { e.preventDefault(); this.queueAction(0, 0, true); }
+      else if (e.code === 'Escape') { this.togglePause(true); }
+    });
+
+    const cvs = document.getElementById('game-canvas');
+    let touchStart = null, longPressTimer = null;
+    cvs.addEventListener('pointerdown', e => {
+      AudioFX.unlock(); touchStart = { x: e.clientX, y: e.clientY };
+      longPressTimer = setTimeout(() => { this.showTooltipAt(e.clientX, e.clientY); }, 360);
+    });
+    cvs.addEventListener('pointermove', e => {
+      if (e.pointerType === 'mouse' && !touchStart) this.showTooltipAt(e.clientX, e.clientY);
+      if (touchStart && Math.hypot(e.clientX - touchStart.x, e.clientY - touchStart.y) > 10) clearTimeout(longPressTimer);
+    });
+    cvs.addEventListener('pointerup', e => {
+      clearTimeout(longPressTimer); document.getElementById('tooltip').style.display = 'none';
+      if (!touchStart) return;
+      const dx = e.clientX - touchStart.x, dy = e.clientY - touchStart.y; touchStart = null;
+      if (Math.hypot(dx, dy) >= CONFIG.SWIPE_THRESHOLD) {
+        if (Math.abs(dx) > Math.abs(dy)) this.queueAction(Math.sign(dx), 0, false);
+        else this.queueAction(0, Math.sign(dy), false);
+      }
+    });
+    cvs.addEventListener('pointerleave', () => { clearTimeout(longPressTimer); touchStart = null; document.getElementById('tooltip').style.display = 'none'; });
+
+    document.getElementById('btn-to-reward').onclick = () => { AudioFX.play('click'); this.showRewardScreen(); };
+    document.getElementById('btn-skip-reward').onclick = () => { Game.state.gold += CONFIG.SKIP_REWARD_GOLD; AudioFX.play('coin'); this.enterShopScreen(); };
+    document.getElementById('btn-cancel-full').onclick = () => { this.pendingRewardGene = null; document.getElementById('reward-full-panel').style.display = 'none'; };
+    document.getElementById('btn-discard-gene').onclick = () => {
+      if (!this.shopSelection) return;
+      const { area, idx } = this.shopSelection;
+      if (area === 'seg') Game.state.segments[idx].gene = null; else Game.state.backpack[idx] = null;
+      Game.state.gold += CONFIG.DISCARD_GENE_GOLD; this.shopSelection = null; AudioFX.play('coin'); this.renderShop();
+    };
+    document.getElementById('btn-reroll').onclick = () => { if (Game.rerollShop()) this.renderShop(); };
+    document.getElementById('btn-next-level').onclick = () => { AudioFX.play('click'); this.proceedToNextLevel(); };
+    document.getElementById('btn-retry').onclick = () => { AudioFX.play('click'); this.renderStarterChoices(); this.showScreen('screen-starter'); };
+    document.getElementById('btn-end-title').onclick = () => { AudioFX.play('click'); this.renderTitle(); this.showScreen('screen-title'); };
+    document.getElementById('set-volume').oninput = e => { Game.meta.settings.volume = parseFloat(e.target.value); Storage.saveMeta(Game.meta); this.applySettings(); };
+    document.getElementById('set-reduced').onchange = e => { Game.meta.settings.reducedMotion = e.target.checked; Storage.saveMeta(Game.meta); this.applySettings(); };
+    document.getElementById('set-dpad').onchange = e => { Game.meta.settings.showDpad = e.target.checked; Storage.saveMeta(Game.meta); this.applySettings(); };
+    document.getElementById('btn-reset-save').onclick = () => {
+      if (!confirm('确定清除所有最高分、图鉴与存档？')) return;
+      Storage.clearRun(); Game.meta = Storage.defaultMeta(); Storage.saveMeta(Game.meta);
+      this.applySettings(); this.renderTitle(); alert('存档已清除');
+    };
+  }
+};
+
+window.__debug = {
+  giveGene(geneId) {
+    if (!GENES[geneId]) return `未知基因 ID，可选：${Object.keys(GENES).join(', ')}`;
+    if (!Game.state) return '请先开始一局游戏';
+    const ok = Game.addGeneToSnakeOrPack(geneId);
+    UI.renderBattleUI();
+    return ok ? `已添加基因：${GENES[geneId].name}` : '蛇身与背包已满';
+  },
+  skipLevel() {
+    if (!Game.state) return '请先开始一局游戏';
+    Game.handleStageClear();
+    return `已跳过 ${LEVELS[Game.state.levelIdx].id}`;
+  },
+  setSeed(seed) { UI.forcedSeed = Number(seed) >>> 0; return `下局将使用种子：${UI.forcedSeed}`; },
+  addGold(n=20) { if (!Game.state) return '请先开始一局游戏'; Game.state.gold += n; UI.renderBattleUI(); return `当前金币：${Game.state.gold}`; },
+  state() { return Game.state; }
+};
+
+window.addEventListener('DOMContentLoaded', () => UI.init());
+</script>
+</body>
+</html>
