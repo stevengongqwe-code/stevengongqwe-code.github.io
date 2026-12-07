@@ -16,8 +16,7 @@
 ├── .nojekyll               # 禁用 GitHub Pages Jekyll 处理
 ├── index.html              # 根路径入口（重定向至 ./mutasnake/）
 ├── mutasnake/index.html    # 《蛇变 MUTASNAKE》完整游戏页面
-├── .github/workflows/ci.yml # HTML 结构、跳转目标与内联 JS 语法检查
-└── LICENSE                 # MIT License
+└── .github/workflows/ci.yml # HTML 结构、跳转目标与内联 JS 语法检查
 ```
 
 ## 本地预览与校验
@@ -27,6 +26,6 @@ python3 -m http.server 8000 --bind 127.0.0.1
 # 打开 http://127.0.0.1:8000/mutasnake/
 ```
 
-## License
+## 版权声明
 
-[MIT License](LICENSE)
+《蛇变 MUTASNAKE》为原创游戏项目，游戏代码、玩法设计与素材保留所有权利（All Rights Reserved），未经授权不开放开源许可。
