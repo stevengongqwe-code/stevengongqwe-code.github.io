@@ -1,0 +1,50 @@
+name: Pages Static Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify HTML pages and inline JS syntax
+        run: |
+          python3 - <<'PY'
+          import re, subprocess, tempfile
+          from pathlib import Path
+
+          root = Path(".")
+          assert (root / ".nojekyll").is_file(), "Missing .nojekyll"
+          root_html = (root / "index.html").read_text(encoding="utf-8")
+          assert "./mutasnake/" in root_html, "Root index.html missing ./mutasnake/ redirect"
+
+          game_html = (root / "mutasnake/index.html").read_text(encoding="utf-8")
+          assert "</html>" in game_html.lower(), "Incomplete mutasnake/index.html"
+          scripts = re.findall(r"<script[^>]*>([\s\S]*?)</script>", game_html)
+          assert len(scripts) >= 1, "No inline scripts found"
+          for i, s in enumerate(scripts):
+              with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
+                  f.write(s)
+                  tmp = f.name
+              try:
+                  subprocess.run(["node", "--check", tmp], check=True)
+              finally:
+                  Path(tmp).unlink()
+          print(f"Verified {len(scripts)} inline script(s) successfully")
+          PY
